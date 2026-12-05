@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template id="email_document_link">
+        <!-- Appended to invoice emails when the provider PDF is unavailable:
+             the certified document is reachable through its provider link. -->
+        <p>
+            <a t-att-href="permalink" t-out="link_label" />
+        </p>
+    </template>
+</odoo>

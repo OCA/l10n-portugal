@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="action_account_journals_sale" model="ir.actions.act_window">
+        <field name="name">Sales Journals</field>
+        <field name="res_model">account.journal</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('type', '=', 'sale')]</field>
+    </record>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field
+            name="name"
+        >res.config.settings.view.form.inherit.l10n_pt_invoice_provider</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='peppol']" position="before">
+                <field name="company_country_code" invisible="1" />
+            </xpath>
+            <xpath expr="//block[@id='peppol']" position="after">
+                <block
+                    id="l10n_pt_invoice_provider"
+                    title="Certified Invoicing"
+                    invisible="company_country_code != 'PT'"
+                >
+                    <setting
+                        id="l10n_pt_invoice_provider_info"
+                        string="Legal Document Providers"
+                        help="Issue legally certified documents through a connected invoicing service."
+                    >
+                        <div class="text-muted">
+                            Provider addons add their credentials and options in
+                            this section. Select the provider on each sales
+                            journal:
+                            <button
+                            type="action"
+                            name="%(l10n_pt_invoice_provider.action_account_journals_sale)d"
+                            string="Sales Journals"
+                            class="btn-link"
+                            icon="east"
+                        />
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>
