@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_move_form_faturacerto" model="ir.ui.view">
+        <field name="name">account.move.form.faturacerto</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form" />
+        <field name="arch" type="xml">
+            <xpath
+                expr="//page[@name='l10n_pt_fiscal_document']/group[@name='l10n_pt_fiscal_document_group']/group[@name='l10n_pt_fiscal_document_details']"
+                position="inside"
+            >
+                <field
+                    name="l10n_pt_faturacerto_cliente_id"
+                    readonly="1"
+                    invisible="not l10n_pt_faturacerto_cliente_id"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

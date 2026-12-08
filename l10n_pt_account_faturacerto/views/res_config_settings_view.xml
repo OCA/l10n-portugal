@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field
+            name="name"
+        >res.config.settings.view.form.inherit.l10n_pt_account_faturacerto</field>
+        <field name="model">res.config.settings</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_account_fiscal_provider.res_config_settings_view_form"
+        />
+        <field name="arch" type="xml">
+            <xpath
+                expr="//setting[@id='l10n_pt_account_fiscal_provider_info']"
+                position="after"
+            >
+                <setting
+                    id="l10n_pt_faturacerto_api"
+                    string="FaturaCerto API"
+                    help="Credentials of the FaturaCerto account used to issue certified documents."
+                >
+                    <div class="content-group">
+                        <div class="row mt16">
+                            <label
+                                for="l10n_pt_faturacerto_environment"
+                                string="Environment"
+                            />
+                            <field name="l10n_pt_faturacerto_environment" />
+                        </div>
+                        <div class="row">
+                            <label for="l10n_pt_faturacerto_api_key" string="API Key" />
+                            <field name="l10n_pt_faturacerto_api_key" password="True" />
+                        </div>
+                        <div class="row" groups="base.group_no_one">
+                            <label
+                                for="l10n_pt_faturacerto_empresa_id"
+                                string="Company ID"
+                            />
+                            <field name="l10n_pt_faturacerto_empresa_id" />
+                        </div>
+                        <div class="row">
+                            <button
+                                name="action_l10n_pt_faturacerto_sync_series"
+                                type="object"
+                                string="Sync Document Series"
+                                class="btn-link"
+                            />
+                            <button
+                                name="action_l10n_pt_faturacerto_sync_pdf"
+                                type="object"
+                                string="Sync PDF Settings"
+                                class="btn-link"
+                            />
+                        </div>
+                        <div class="row">
+                            <label
+                                for="l10n_pt_faturacerto_pdf_iban"
+                                string="PDF IBAN"
+                            />
+                            <field name="l10n_pt_faturacerto_pdf_iban" />
+                        </div>
+                        <div class="row">
+                            <label
+                                for="l10n_pt_faturacerto_log_requests"
+                                string="Log API requests"
+                            />
+                            <field name="l10n_pt_faturacerto_log_requests" />
+                        </div>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
