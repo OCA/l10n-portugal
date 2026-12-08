@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_partner_form_faturacerto" model="ir.ui.view">
+        <field name="name">res.partner.form.faturacerto</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="account.view_partner_property_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='fiscal_information']" position="inside">
+                <field
+                    name="l10n_pt_faturacerto_cliente_id"
+                    invisible="not l10n_pt_faturacerto_cliente_id"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

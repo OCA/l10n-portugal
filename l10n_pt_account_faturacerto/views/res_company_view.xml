@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_company_form_faturacerto" model="ir.ui.view">
+        <field name="name">res.company.form.l10n_pt_account_faturacerto</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page
+                    name="faturacerto"
+                    string="FaturaCerto"
+                    groups="base.group_system"
+                >
+                    <group>
+                        <field name="l10n_pt_faturacerto_api_key" password="True" />
+                        <field name="l10n_pt_faturacerto_environment" />
+                        <field
+                            name="l10n_pt_faturacerto_empresa_id"
+                            help="Only for white-label partner tokens: the FaturaCerto company this Odoo company maps to. Leave empty with a company token."
+                        />
+                        <field name="l10n_pt_faturacerto_log_requests" />
+                        <field name="l10n_pt_faturacerto_pdf_iban" />
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
