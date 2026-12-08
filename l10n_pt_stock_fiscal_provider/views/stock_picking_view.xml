@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_picking_form" model="ir.ui.view">
+        <field name="name">stock.picking.form.l10n_pt_stock_fiscal_provider</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button
+                    name="action_view_l10n_pt_fiscal_documents"
+                    type="object"
+                    class="oe_stat_button"
+                    icon="verified"
+                    invisible="not l10n_pt_fiscal_document_count"
+                >
+                    <field
+                        name="l10n_pt_fiscal_document_count"
+                        widget="statinfo"
+                        string="Fiscal Documents"
+                    />
+                </button>
+            </xpath>
+            <!-- Document Series sits next to the operation type, the
+                 stock counterpart of the journal on invoices. The
+                 picking_type_id node also exists as a hidden column in
+                 the moves list; the header one carries options. -->
+            <xpath expr="//field[@name='picking_type_id'][@options]" position="after">
+                <field
+                    name="l10n_pt_doc_series_id"
+                    invisible="not l10n_pt_doc_series_enabled"
+                    readonly="state == 'cancel'"
+                    domain="[('provider_id', '=', l10n_pt_doc_effective_provider_id), ('company_id', '=', company_id), ('active', '=', True), '|', ('doc_type', '=', l10n_pt_doc_effective_type), ('doc_type', '=', False)]"
+                />
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page
+                    name="l10n_pt_fiscal_document"
+                    string="Portugal Fiscal Document"
+                    invisible="not l10n_pt_doc_enabled and not l10n_pt_doc_series_enabled and not l10n_pt_doc_id and not l10n_pt_doc_number and not l10n_pt_doc_cancelled_date"
+                >
+                    <field name="l10n_pt_doc_enabled" invisible="1" />
+                    <field name="l10n_pt_doc_series_enabled" invisible="1" />
+                    <field name="l10n_pt_doc_effective_provider_id" invisible="1" />
+                    <field name="l10n_pt_doc_effective_type" invisible="1" />
+                    <button
+                        name="action_l10n_pt_issue_document"
+                        type="object"
+                        string="Issue Legal Document"
+                        class="btn-primary"
+                        confirm="Issue a new legal document for this delivery? Each issuance consumes a new document number on the provider."
+                        invisible="state != 'done' or not l10n_pt_doc_enabled"
+                    />
+                    <button
+                        name="action_l10n_pt_cancel_documents"
+                        type="object"
+                        string="Cancel Legal Document(s)"
+                        confirm="Void every issued legal document for this delivery on the provider? This cannot be undone."
+                        invisible="not l10n_pt_doc_id"
+                    />
+                    <!-- Document Type is derived by the provider from
+                         the operation type and the series pick. -->
+                    <group name="l10n_pt_fiscal_document_group">
+                        <group string="Document" name="l10n_pt_fiscal_document_details">
+                            <field
+                                name="l10n_pt_doc_provider_id"
+                                readonly="l10n_pt_doc_id or state == 'cancel'"
+                            />
+                            <field
+                                name="l10n_pt_doc_type"
+                                invisible="not l10n_pt_doc_enabled and not l10n_pt_doc_series_enabled"
+                                readonly="1"
+                            />
+                            <field
+                                name="l10n_pt_doc_id"
+                                readonly="1"
+                                invisible="not l10n_pt_doc_id"
+                            />
+                            <field
+                                name="l10n_pt_doc_number"
+                                readonly="1"
+                                invisible="not l10n_pt_doc_number"
+                            />
+                            <field
+                                name="l10n_pt_doc_license_plate"
+                                invisible="not l10n_pt_doc_enabled and not l10n_pt_doc_id"
+                                placeholder="00-00-00"
+                            />
+                        </group>
+                        <group
+                            string="Cancellation"
+                            name="l10n_pt_fiscal_document_cancel"
+                            invisible="not l10n_pt_doc_cancelled_date"
+                        >
+                            <field
+                                name="l10n_pt_doc_cancel_reason"
+                                readonly="1"
+                                invisible="not l10n_pt_doc_cancelled_date"
+                            />
+                            <field
+                                name="l10n_pt_doc_cancelled_by"
+                                readonly="1"
+                                invisible="not l10n_pt_doc_cancelled_date"
+                            />
+                            <field
+                                name="l10n_pt_doc_cancelled_date"
+                                readonly="1"
+                                invisible="not l10n_pt_doc_cancelled_date"
+                            />
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
