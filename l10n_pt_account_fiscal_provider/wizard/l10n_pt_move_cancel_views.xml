@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="l10n_pt_move_cancel_view_form" model="ir.ui.view">
+        <field name="name">l10n_pt.move.cancel.form</field>
+        <field name="model">l10n_pt.move.cancel</field>
+        <field name="arch" type="xml">
+            <form string="Cancel">
+                <div class="alert alert-info" role="alert">
+                    The reason is sent to the fiscal provider and kept in
+                    the document's audit trail. State why the document
+                    should not exist, e.g. "Emitida por engano" or
+                    "Fatura duplicada". To fix amounts or details on a
+                    valid document, issue a credit note instead.
+                </div>
+                <group>
+                    <field name="move_ids" widget="many2many_tags" readonly="1" />
+                    <field name="reason" placeholder="Reason for cancelling" />
+                </group>
+                <footer>
+                    <button
+                        name="action_cancel"
+                        type="object"
+                        string="Cancel Entries"
+                        class="btn-primary"
+                    />
+                    <button special="cancel" string="Discard" class="btn-secondary" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="l10n_pt_move_cancel_action" model="ir.actions.act_window">
+        <field name="name">Cancel</field>
+        <field name="res_model">l10n_pt.move.cancel</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

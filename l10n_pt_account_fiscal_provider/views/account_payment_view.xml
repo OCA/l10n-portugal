@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_account_payment_form_l10n_pt_fiscal" model="ir.ui.view">
+        <field name="name">account.payment.form.l10n.pt.fiscal</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//notebook[@name='payment_notebook']" position="inside">
+                <page
+                    name="l10n_pt_fiscal_document"
+                    string="Portugal Fiscal Document"
+                    invisible="not l10n_pt_doc_enabled and not l10n_pt_doc_id and not l10n_pt_doc_number and not l10n_pt_doc_cancelled_date"
+                >
+                    <field name="l10n_pt_doc_enabled" invisible="1" />
+                    <field name="l10n_pt_doc_series_enabled" invisible="1" />
+                    <group name="l10n_pt_fiscal_document_group">
+                        <field name="l10n_pt_doc_provider_id" readonly="1" />
+                        <!-- Receipts are always RG; untyped (global)
+                             series are always accepted. -->
+                        <field
+                            name="l10n_pt_doc_series_id"
+                            invisible="not l10n_pt_doc_series_enabled"
+                            readonly="l10n_pt_doc_id"
+                            domain="[('provider_id', '=', l10n_pt_doc_provider_id), ('company_id', '=', company_id), ('active', '=', True), '|', ('doc_type', '=', 'RG'), ('doc_type', '=', False)]"
+                        />
+                        <field
+                            name="l10n_pt_doc_type"
+                            readonly="1"
+                            invisible="not l10n_pt_doc_enabled"
+                        />
+                        <field
+                            name="l10n_pt_doc_id"
+                            readonly="1"
+                            invisible="not l10n_pt_doc_id"
+                        />
+                        <field
+                            name="l10n_pt_doc_number"
+                            readonly="1"
+                            invisible="not l10n_pt_doc_number"
+                        />
+                        <field
+                            name="l10n_pt_doc_cancel_reason"
+                            readonly="1"
+                            invisible="not l10n_pt_doc_cancelled_date"
+                        />
+                        <field
+                            name="l10n_pt_doc_cancelled_by"
+                            readonly="1"
+                            invisible="not l10n_pt_doc_cancelled_date"
+                        />
+                        <field
+                            name="l10n_pt_doc_cancelled_date"
+                            readonly="1"
+                            invisible="not l10n_pt_doc_cancelled_date"
+                        />
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
