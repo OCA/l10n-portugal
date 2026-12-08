@@ -15,6 +15,11 @@ def mock_request_side_effect(method, url, **kwargs):
     Mock side effect for InvoiceXpress API requests.
     Returns appropriate mock responses for different endpoints.
     """
+    if "taxes.json" in url:
+        return mock_response(
+            {"taxes": [{"id": 1, "name": "IVA23", "rate": 23}]},
+            status_code=200,
+        )
     if "clients/find-by-code" in url or "clients.json" in url and method == "POST":
         return mock_response(
             {"client": {"id": 999, "fiscal_id": "500000000", "name": "Customer A"}},
@@ -88,6 +93,26 @@ def mock_request_side_effect(method, url, **kwargs):
                     "debit_note": {
                         "id": 87654321,
                         "inverted_sequence_number": "MYSEQ/456",
+                    }
+                },
+                status_code=200,
+            )
+        elif "vat_moss_credit_notes" in url:
+            return mock_response(
+                {
+                    "vat_moss_credit_note": {
+                        "id": 87654321,
+                        "inverted_sequence_number": "MYSEQ/456",
+                    }
+                },
+                status_code=200,
+            )
+        elif "vat_moss_invoices" in url:
+            return mock_response(
+                {
+                    "vat_moss_invoice": {
+                        "id": 12345678,
+                        "inverted_sequence_number": "MYSEQ/123",
                     }
                 },
                 status_code=200,

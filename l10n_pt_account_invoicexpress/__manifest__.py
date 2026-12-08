@@ -13,16 +13,16 @@
     "development_status": "Production/Stable",
     "depends": [
         "l10n_pt_account_vat",
-        "l10n_pt_invoice_provider",
+        "l10n_pt_account_fiscal_provider",
         "account_debit_note",
     ],
     "data": [
         "views/account_journal_view.xml",
         "views/account_tax_view.xml",
         "views/account_move_view.xml",
+        "views/res_config_settings_view.xml",
         "views/res_country_view.xml",
         "views/res_partner_view.xml",
-        "data/mail_template.xml",
         "data/res.country.csv",
     ],
     "images": ["static/description/cover.png"],

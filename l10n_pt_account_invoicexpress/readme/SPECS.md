@@ -3,15 +3,15 @@
 **Status:** in progress
 **Date:** 2026-11-20
 **Scope:** `l10n_pt_account_invoicexpress` (AGPL-3, this repo).
-**Related:** `l10n_pt_account_vat` (#198) and `l10n_pt_invoice_provider`
-(#193) — dependencies at the reviewed PR tips; `l10n_pt_vat` is not a
-dependency.
+**Related:** `l10n_pt_account_vat` (#198) and
+`l10n_pt_account_fiscal_provider` (#206 stack) — dependencies at the
+reviewed PR tips; `l10n_pt_vat` is not a dependency.
 
 ## Context
 
-The Odoo 20 port of this addon targets the new
-`l10n_pt_invoice_provider` contract and the `l10n_pt_account_vat` tax
-model. The legacy invoice-level exemption field is no longer a
+The Odoo 20 port of this addon targets the
+`l10n_pt.fiscal.provider` adapter contract and the `l10n_pt_account_vat`
+tax model. The legacy invoice-level exemption field is no longer a
 dependency, so the document-level `tax_exemption` payload key must be
 derived from the invoice lines' taxes instead.
 
@@ -28,6 +28,10 @@ derived from the invoice lines' taxes instead.
   `invoice.tax_exemption`; zero-rate lines sharing the code may
   coexist with taxable lines. Documents whose lines are all taxed
   omit the key entirely.
+- Every issuance sends a deterministic `proprietary_uid`
+  (`ODOO-<move id>`) as the provider idempotency key, so a repost
+  after a mid-issuance failure resends the same key instead of
+  minting a duplicate remote document.
 
 ### Validation
 
@@ -53,39 +57,51 @@ derived from the invoice lines' taxes instead.
   can initialize those columns before this module's pre-migrate runs,
   so existing values are copied into the new column instead of only
   renamed.
+- Issued documents keep the InvoiceXpress document type they were sent
+  with, remapped from the legacy `account_move.invoicexpress_doc_type`
+  vocabulary to AT codes; existing drafts derive their type again so
+  debit notes get `ND` instead of the journal's invoice type.
+- Already-issued documents are registered in `l10n_pt.fiscal.document`
+  with their remote id, number and provider preview link so the fiscal
+  registry and PDF fallback keep working.
+- Issued documents keep their provider-side document vocabulary
+  in `account_move.invoicexpress_remote_doc_type`: VAT MOSS types
+  collapse into `FT`/`NC` for the AT code but remote calls (settle,
+  annulment) must keep hitting the `vat_moss_*` endpoints.
 - Journals already configured for InvoiceXpress get the provider
-  selected only when no provider is set; already sent documents keep
+  selected only when no provider is set — either by a real
+  `invoicexpress_doc_type` or by owning issued documents, so a journal
+  whose type was later cleared still keeps its provider link; already
+  sent documents keep
   their provider document number, falling back to the original Odoo
   invoice name when missing.
 
-### Journal-level InvoiceXpress settings
+### InvoiceXpress credentials
 
-- InvoiceXpress settings — account name, API key and email template — are set
-  on each sales journal and are only visible while the journal's legal
-  document provider is InvoiceXpress. The API key is restricted to accounting
-  administrators. Account name and API key are not mandatory in the UI, so a
-  journal can select the provider before its configuration is finished; API
-  calls fail with a clear error until both are set.
-- Document, customer and tax API requests use the invoice journal's account
-  name as the API subdomain and authenticate with the journal's API key. The
-  company keeps no InvoiceXpress settings.
-- The email template is optional and explicit: without one the provider
-  email action is unavailable, and a fresh journal can select the shipped
-  default template. Odoo Send & Print remains the default and sends the
-  provider PDF. Selecting a template enables the separate Email via
-  Provider button for issued invoices; posting does not send email through
-  InvoiceXpress. Clearing the template disables the provider action again.
-- Provider availability requires the journal's account name, API key and
-  document type plus a Portuguese company country; checking it never calls
-  the API.
-- On upgrade, former company-level settings are copied onto journals that
-  use InvoiceXpress or have historical InvoiceXpress documents, without
-  replacing values already set on journals.
+- The account name and API key live on the company and are edited in
+  **Settings → Portugal Certified Invoicing → InvoiceXpress API**; the
+  API key is restricted to accounting administrators. Each Odoo company
+  maps to one InvoiceXpress account.
+- Sales journals only pick the provider and the InvoiceXpress document
+  type. Selecting the InvoiceXpress provider requires a real document
+  type (not "none") plus company credentials in the same write, so a
+  journal can never sit half-configured and post invoices without a
+  legal document.
+- Document, customer and tax API requests use the company's account
+  name as the API subdomain and authenticate with the company's API key.
+- Provider-side email sending is not part of the fiscal provider
+  contract; documents are sent through Odoo's standard Send & Print,
+  which uses the stored provider PDF.
+- Provider availability requires the company's account name, API key,
+  the journal's document type and a Portuguese company country;
+  checking it never calls the API.
+- On upgrade, former company-level settings keep their values on
+  `res.company` — they are the same columns edited in Settings.
 
 ### Provider registration
 
 - The adapter self-registers through the framework's
-  `l10n_pt.invoice.provider.record._register_provider("invoicexpress")`
+  `l10n_pt.fiscal.provider._register_provider("invoicexpress")`
   from its `post_init_hook` on install. On upgrade from Odoo 19.0, the
   `20.0.1.0.0` post-migration registers it before moving the legacy
   references and settings.
@@ -100,9 +116,9 @@ derived from the invoice lines' taxes instead.
 
 - Customer debit notes come from Odoo's standard Debit Note wizard on a
   posted invoice; the resulting `out_invoice` carries
-  `debit_origin_id`, and the adapter reports the `debit_note` document
-  type so documents post to `debit_notes.json` and finalize through the
-  same change-state call.
+  `debit_origin_id`, and the adapter reports the `ND` document type so
+  documents post to `debit_notes.json` and finalize through the same
+  change-state call.
 - An original issued by the same InvoiceXpress account sends
   `invoice.owner_invoice_id` with the remote document ID; any other
   posted original sends `invoice.raw_owner_invoice` with the original
@@ -122,8 +138,8 @@ derived from the invoice lines' taxes instead.
   framework's retryable "PDF unavailable" error — never a substitute
   document.
 - The download URL must use HTTPS without credentials on the default
-  port and live on an `*.invoicexpress.com` host or the exact
-  InvoiceXpress documents S3 bucket host; it is fetched directly with
+  port; the host is not restricted because the provider may move the
+  PDFs between services over time. It is fetched directly with
   redirects disabled and the API key is never forwarded. Only content
   starting with `%PDF-` is accepted.
 - The first successful download is stored as the invoice's reference

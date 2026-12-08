@@ -18,16 +18,18 @@ class TestInvoiceXpress(common.TransactionCase):
         super().setUp()
 
         self.company = self.env.company
-        self.company.write({"country_id": self.env.ref("base.pt").id})
-        Journal = self.env["account.journal"]
-        self.sale_journals = Journal.search(
-            [("type", "=", "sale"), ("company_id", "=", self.company.id)]
-        )
-        self.sale_journals.write(
+        pt_country = self.env.ref("base.pt")
+        self.company.write(
             {
+                "country_id": pt_country.id,
+                "account_fiscal_country_id": pt_country.id,
                 "invoicexpress_account_name": "ACCOUNT",
                 "invoicexpress_api_key": "APIKEY",
             }
+        )
+        Journal = self.env["account.journal"]
+        self.sale_journals = Journal.search(
+            [("type", "=", "sale"), ("company_id", "=", self.company.id)]
         )
 
         self.AccountMove = self.env["account.move"]
@@ -49,6 +51,7 @@ class TestInvoiceXpress(common.TransactionCase):
                 "country_id": self.pt_country.id,
                 "city": "Porto",
                 "zip": "2000-555",
+                "vat": "PT501442510",
             }
         )
 
@@ -72,7 +75,7 @@ class TestInvoiceXpress(common.TransactionCase):
         )
 
     def test_010_get_config_and_base_url(self):
-        API = self.env["account.provider.invoicexpress"]
+        API = self.env["l10n_pt.fiscal.provider"]._get_provider("invoicexpress")
         url = API._build_url(API._get_config(self.sale_journals[0]), "dummy.json")
         self.assertEqual(url, "https://ACCOUNT.app.invoicexpress.com/dummy.json")
 
@@ -89,14 +92,7 @@ class TestInvoiceXpress(common.TransactionCase):
                 }
             }
         )
-        taxA = self.env["account.tax"].create(
-            {
-                "name": "IVA23",
-                "type_tax_use": "sale",
-                "amount_type": "percent",
-                "amount": 23.0,
-            }
-        )
+        taxA = self._make_invoice_tax("IVA23", 23)
         taxA.action_invoicexpress_tax_create(journal=self.sale_journals[0])
         self.assertEqual(taxA.invoicexpress_id, "12345")
 
@@ -105,14 +101,14 @@ class TestInvoiceXpress(common.TransactionCase):
         mock_request.side_effect = mock_request_side_effect
         tax = self._make_invoice_tax("IVA23", 23)
         invoice = self._make_invoice_with_taxes(tax, tax)
-        invoice.journal_id.write(
+        self.company.write(
             {
                 "invoicexpress_account_name": "SALES",
                 "invoicexpress_api_key": "SALES-KEY",
             }
         )
         invoice.action_post()
-        self.assertEqual(invoice.l10n_pt_doc_type, "invoice_receipt")
+        self.assertEqual(invoice.l10n_pt_doc_type, "FR")
         self.assertEqual(invoice.l10n_pt_doc_id, "12345678")
         self.assertEqual(invoice.name, "FR MYSEQ/123")
         self.assertNotIn("tax_exemption", self._get_sent_invoice(mock_request))
@@ -125,44 +121,18 @@ class TestInvoiceXpress(common.TransactionCase):
             self.assertEqual(call.kwargs["params"]["api_key"], "SALES-KEY")
 
     @patch("requests.request")
-    def test_invoice_email_via_provider_requires_journal_opt_in(self, mock_request):
-        """Only journals with a template offer explicit InvoiceXpress delivery."""
+    def test_invoice_without_invoice_date_still_issues(self, mock_request):
+        """Confirming without an invoice date issues with the effective dates."""
         mock_request.side_effect = mock_request_side_effect
-        self.partnerA.email = "customer@example.test"
         tax = self._make_invoice_tax("IVA23", 23)
-        invoice = self._make_invoice_with_taxes(tax)
+        invoice = self._make_invoice_with_taxes(tax, invoice_date=False)
         invoice.action_post()
-        self.assertFalse(invoice.l10n_pt_doc_email_enabled)
-        self.assertFalse(
-            any(
-                "email-document.json" in call.args[1]
-                for call in mock_request.call_args_list
-            )
-        )
-        mock_request.reset_mock()
-        with self.assertRaisesRegex(
-            UserError, "Configure the InvoiceXpress email template"
-        ):
-            invoice.action_l10n_pt_send_email()
-        mock_request.assert_not_called()
-
-        invoice.journal_id.invoicexpress_template_id = self.env.ref(
-            "l10n_pt_account_invoicexpress.email_template_invoice"
-        )
-        self.assertTrue(invoice.l10n_pt_doc_email_enabled)
-        invoice.action_l10n_pt_send_email()
-        mock_request.assert_called_once()
-        call = mock_request.call_args
-        self.assertEqual(call.args[0], "PUT")
-        self.assertTrue(
-            call.args[1].endswith("/invoice_receipts/12345678/email-document.json")
-        )
+        self.assertTrue(invoice.l10n_pt_doc_id)
+        payload = self._get_sent_invoice(mock_request)
+        self.assertEqual(payload["date"], invoice.invoice_date.strftime("%d/%m/%Y"))
         self.assertEqual(
-            json.loads(call.kwargs["data"])["message"]["client"]["email"],
-            "customer@example.test",
+            payload["due_date"], invoice.invoice_date_due.strftime("%d/%m/%Y")
         )
-        invoice.journal_id.invoicexpress_template_id = False
-        self.assertFalse(invoice.l10n_pt_doc_email_enabled)
 
     @patch("requests.request")
     def test_same_exemption_sent_at_document_level(self, mock_request):
@@ -235,7 +205,7 @@ class TestInvoiceXpress(common.TransactionCase):
         debit = self.env["account.move"].browse(action["res_id"])
         debit.action_post()
 
-        self.assertEqual(debit.l10n_pt_doc_type, "debit_note")
+        self.assertEqual(debit.l10n_pt_doc_type, "ND")
         self.assertEqual(debit.l10n_pt_doc_id, "87654321")
         self.assertEqual(debit.name, "ND MYSEQ/456")
         create_call = next(
@@ -277,7 +247,7 @@ class TestInvoiceXpress(common.TransactionCase):
         journal = origin.journal_id
         journal.write(
             {
-                "l10n_pt_doc_provider_id": self.env["l10n_pt.invoice.provider.record"]
+                "l10n_pt_doc_provider_id": self.env["l10n_pt.fiscal.provider"]
                 .search([("code", "=", "invoicexpress")], limit=1)
                 .id,
                 "invoicexpress_doc_type": "invoice_receipt",
@@ -299,7 +269,7 @@ class TestInvoiceXpress(common.TransactionCase):
         debit = self.env["account.move"].browse(action["res_id"])
         debit.action_post()
 
-        self.assertEqual(debit.l10n_pt_doc_type, "debit_note")
+        self.assertEqual(debit.l10n_pt_doc_type, "ND")
         create_call = next(
             call
             for call in mock_request.call_args_list
@@ -311,45 +281,87 @@ class TestInvoiceXpress(common.TransactionCase):
         self.assertNotIn("owner_invoice_id", data["invoice"])
 
     @patch("requests.request")
-    def test_debit_note_rejects_different_invoicexpress_account(self, mock_request):
+    def test_invoice_settles_on_payment(self, mock_request):
+        """A fully paid invoice marks the remote document as settled."""
         mock_request.side_effect = mock_request_side_effect
         tax = self._make_invoice_tax("IVA23", 23)
-        origin = self._make_invoice_with_taxes(tax)
-        origin.action_post()
+        invoice = self._make_invoice_with_taxes(tax)
+        invoice.action_post()
         mock_request.reset_mock()
 
-        other_journal = self.env["account.journal"].create(
-            {
-                "name": "Other InvoiceXpress Sales",
-                "type": "sale",
-                "company_id": self.company.id,
-                "invoicexpress_account_name": "OTHER",
-                "invoicexpress_api_key": "OTHER-KEY",
-                "l10n_pt_doc_provider_id": self.env["l10n_pt.invoice.provider.record"]
-                .search([("code", "=", "invoicexpress")], limit=1)
-                .id,
-                "invoicexpress_doc_type": "invoice_receipt",
-            }
-        )
         wizard = (
-            self.env["account.debit.note"]
-            .with_context(active_model="account.move", active_ids=origin.ids)
-            .create(
-                {
-                    "copy_lines": True,
-                    "reason": "Adjustment",
-                    "journal_id": other_journal.id,
-                }
-            )
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create({"amount": invoice.amount_total})
         )
-        action = wizard.create_debit()
-        debit = self.env["account.move"].browse(action["res_id"])
-        with self.assertRaisesRegex(UserError, "same InvoiceXpress account"):
-            debit.action_post()
+        wizard.action_create_payments()
+
+        invoice.invalidate_recordset()
+        self.assertEqual(invoice.payment_state, "paid")
+        settle_calls = [
+            call
+            for call in mock_request.call_args_list
+            if call.args[0] == "PUT" and "change-state.json" in call.args[1]
+        ]
+        self.assertEqual(len(settle_calls), 1)
+        self.assertEqual(
+            json.loads(settle_calls[0].kwargs["data"]),
+            {"invoice": {"state": "settled"}},
+        )
+
+    @patch("requests.request")
+    def test_settings_test_connection_reports_success(self, mock_request):
+        """The Settings test button reports a successful connection."""
+        mock_request.side_effect = mock_request_side_effect
+        settings = self.env["res.config.settings"].create({})
+        action = settings.action_l10n_pt_invoicexpress_test_connection()
+        self.assertEqual(action["tag"], "display_notification")
+        self.assertEqual(action["params"]["type"], "success")
+        self.assertTrue(
+            any("taxes.json" in call.args[1] for call in mock_request.call_args_list)
+        )
+
+    @patch("requests.request")
+    def test_settings_test_connection_warns_without_credentials(self, mock_request):
+        """Missing company credentials surface as a warning, not a call."""
+        self.company.write({"invoicexpress_api_key": False})
+        settings = self.env["res.config.settings"].create({})
+        action = settings.action_l10n_pt_invoicexpress_test_connection()
+        self.assertEqual(action["params"]["type"], "warning")
         mock_request.assert_not_called()
 
-    def _make_invoice_with_taxes(self, *taxes):
-        provider = self.env["l10n_pt.invoice.provider.record"].search(
+    @patch("requests.request")
+    def test_legacy_vat_moss_settles_on_its_remote_endpoint(self, mock_request):
+        """A migrated VAT MOSS document settles through vat_moss_* URLs."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax)
+        invoice.action_post()
+        invoice.write(
+            {
+                "l10n_pt_doc_type": "FT",
+                "invoicexpress_remote_doc_type": "vat_moss_invoice",
+            }
+        )
+        mock_request.reset_mock()
+
+        wizard = (
+            self.env["account.payment.register"]
+            .with_context(active_model="account.move", active_ids=invoice.ids)
+            .create({"amount": invoice.amount_total})
+        )
+        wizard.action_create_payments()
+
+        settle_calls = [
+            call
+            for call in mock_request.call_args_list
+            if call.args[0] == "PUT" and "change-state.json" in call.args[1]
+        ]
+        self.assertEqual(len(settle_calls), 1)
+        self.assertIn("/vat_moss_invoices/", settle_calls[0].args[1])
+
+    def _make_invoice_with_taxes(self, *taxes, invoice_date=True):
+        provider = self.env["l10n_pt.fiscal.provider"].search(
             [("code", "=", "invoicexpress")], limit=1
         )
         self.assertTrue(provider)
@@ -360,7 +372,8 @@ class TestInvoiceXpress(common.TransactionCase):
             }
         )
         move_form = Form(self.AccountMove.with_context(default_move_type="out_invoice"))
-        move_form.invoice_date = fields.Date.today()
+        if invoice_date:
+            move_form.invoice_date = fields.Date.today()
         move_form.partner_id = self.partnerA
         for tax in taxes:
             with move_form.invoice_line_ids.new() as line:
@@ -370,12 +383,21 @@ class TestInvoiceXpress(common.TransactionCase):
         return move_form.save()
 
     def _make_invoice_tax(self, name, amount, reason=False):
+        tax_group = self.env["account.tax.group"].create(
+            {
+                "name": f"{name} group",
+                "country_id": self.pt_country.id,
+                "l10n_pt_tax_region": "PT",
+            }
+        )
         return self.AccountTax.create(
             {
                 "name": name,
                 "type_tax_use": "sale",
                 "amount": amount,
                 "amount_type": "percent",
+                "country_id": self.pt_country.id,
+                "tax_group_id": tax_group.id,
                 "l10n_pt_tax_exemption_reason": reason,
             }
         )
@@ -406,17 +428,24 @@ class TestInvoiceXpressLive(common.TransactionCase):
                 "and INVOICEXPRESS_COMPANY_VAT to run this live test."
             )
         company = self.env.company
-        company.write({"country_id": self.env.ref("base.pt").id, "vat": company_vat})
+        pt_country = self.env.ref("base.pt")
+        company.write(
+            {
+                "country_id": pt_country.id,
+                "account_fiscal_country_id": pt_country.id,
+                "vat": company_vat,
+                "invoicexpress_account_name": account_name,
+                "invoicexpress_api_key": api_key,
+            }
+        )
         journal = self.env["account.journal"].create(
             {
                 "name": "InvoiceXpress Live Test",
                 "type": "sale",
                 "company_id": company.id,
-                "invoicexpress_account_name": account_name,
-                "invoicexpress_api_key": api_key,
             }
         )
-        provider = self.env["account.provider.invoicexpress"]
+        provider = self.env["l10n_pt.fiscal.provider"]._get_provider("invoicexpress")
         try:
             response = provider._call(journal, "taxes.json", raise_errors=False)
         except ValueError:

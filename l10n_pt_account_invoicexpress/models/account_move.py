@@ -1,18 +1,27 @@
 # Copyright (C) 2021 Open Source Integrators
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-import uuid
-
 from odoo import api, exceptions, fields, models
+
+from odoo.addons.account.tools.after_commit import after_commit
 
 
 class AccountMove(models.Model):
     _inherit = "account.move"
 
-    invoicexpress_provider_code = fields.Char(related="l10n_pt_doc_provider_id.code")
+    invoicexpress_provider_code = fields.Selection(
+        related="l10n_pt_doc_provider_id.code"
+    )
     invoicexpress_tax_exemption = fields.Char(
         string="InvoiceXpress VAT Exemption",
         compute="_compute_invoicexpress_tax_exemption",
+    )
+    invoicexpress_remote_doc_type = fields.Char(
+        string="InvoiceXpress Remote Document Type",
+        copy=False,
+        readonly=True,
+        help="Provider-side document vocabulary used for remote calls; "
+        "differs from the AT code for legacy VAT MOSS documents.",
     )
 
     @api.depends(
@@ -36,11 +45,6 @@ class AccountMove(models.Model):
         return self.invoice_line_ids.filtered(
             lambda line: line.display_type == "product"
         )
-
-    @api.depends("l10n_pt_doc_enabled", "journal_id.invoicexpress_template_id")
-    def _compute_l10n_pt_doc_email_enabled(self):
-        # Refresh the provider action when the journal opts in or out.
-        return super()._compute_l10n_pt_doc_email_enabled()
 
     @api.constrains("journal_id", "company_id")
     def _check_invoicexpress_doctype_config(self):
@@ -73,10 +77,11 @@ class AccountMove(models.Model):
         self.ensure_one()
         self._validate_invoicexpress_nonnegative_lines()
         exempt_code = self._validate_invoicexpress_tax_exemption()
-        if not self.invoice_date and self.invoice_date_due:
-            raise exceptions.UserError(
-                self.env._("Kindly add the invoice date and invoice due date.")
-            )
+        # invoice_date may be empty on documents posted outside the
+        # standard flow; the accounting date is the effective fallback,
+        # matching ``_register_fiscal_document``.
+        invoice_date = self.invoice_date or self.date or fields.Date.context_today(self)
+        invoice_date_due = self.invoice_date_due or invoice_date
         debit_origin = (
             self.debit_origin_id
             if self.move_type == "out_invoice"
@@ -84,17 +89,19 @@ class AccountMove(models.Model):
         )
         debit_reference = (
             self._prepare_invoicexpress_debit_reference(debit_origin)
-            if debit_origin or self.l10n_pt_doc_type == "debit_note"
+            if debit_origin or self.l10n_pt_doc_type == "ND"
             else {}
         )
         customer = self._get_invoicexpress_partner()
         customer_vals = customer.set_invoicexpress_contact(journal=self.journal_id)
         items = self._prepare_invoicexpress_lines()
-        proprietary_uid = "ODOO" + str(uuid.uuid4()).replace("-", "")
+        # Deterministic idempotency key: a repost after a mid-issuance
+        # failure resends the same uid instead of minting a duplicate.
+        proprietary_uid = f"ODOO-{self.id}"
         invoice_data = {
             "invoice": {
-                "date": self.invoice_date.strftime("%d/%m/%Y"),
-                "due_date": self.invoice_date_due.strftime("%d/%m/%Y"),
+                "date": invoice_date.strftime("%d/%m/%Y"),
+                "due_date": invoice_date_due.strftime("%d/%m/%Y"),
                 "reference": self.ref or "",
                 **debit_reference,
                 "client": customer_vals,
@@ -110,21 +117,25 @@ class AccountMove(models.Model):
                 self.company_id.currency_id,
                 self.currency_id,
                 self.company_id,
-                self.invoice_date,
+                invoice_date,
             )
             invoice_data["invoice"].update(
                 {"currency_code": self.currency_id.name, "rate": str(currency_rate)}
             )
-        if self.l10n_pt_doc_type == "credit_note":
+        if self.l10n_pt_doc_type == "NC":
             # For standalone credit notes (invoices created outside InvoiceXpress)
             # Use ref field for it contains the invoice series/number
-            if self.ref and not self.reversed_entry_id.l10n_pt_doc_id:
+            reversed_entry = self.reversed_entry_id
+            owner_invoice_num = (
+                reversed_entry.l10n_pt_doc_id
+                if reversed_entry.l10n_pt_doc_provider_id.code == "invoicexpress"
+                else False
+            )
+            if self.ref and not owner_invoice_num:
                 invoice_data["raw_owner_invoice"] = self.ref
             # For credit notes referencing invoices created in InvoiceXpress
-            else:
-                owner_invoice_num = self.reversed_entry_id.l10n_pt_doc_id
-                if owner_invoice_num:
-                    invoice_data["invoice"]["owner_invoice_id"] = owner_invoice_num
+            elif owner_invoice_num:
+                invoice_data["invoice"]["owner_invoice_id"] = owner_invoice_num
         return invoice_data
 
     def _prepare_invoicexpress_debit_reference(self, origin):
@@ -135,22 +146,18 @@ class AccountMove(models.Model):
                     "original document."
                 )
             )
-        if self.l10n_pt_doc_type != "debit_note":
+        if self.l10n_pt_doc_type != "ND":
             raise exceptions.UserError(
                 self.env._(
-                    "Set the legal document type to debit_note for an "
+                    "Set the legal document type to debit note for an "
                     "InvoiceXpress debit note."
                 )
             )
         if origin.l10n_pt_doc_provider_id.code == "invoicexpress":
-            if (
-                not origin.l10n_pt_doc_id
-                or not origin.journal_id.invoicexpress_account_name
-                or (
-                    origin.journal_id.invoicexpress_account_name.lower()
-                    != self.journal_id.invoicexpress_account_name.lower()
-                )
-            ):
+            # Credentials are company-scoped: a debit note can only link
+            # an original issued on the same company's InvoiceXpress
+            # account.
+            if not origin.l10n_pt_doc_id or origin.company_id != self.company_id:
                 raise exceptions.UserError(
                     self.env._(
                         "The original document must have been issued by the "
@@ -201,42 +208,26 @@ class AccountMove(models.Model):
                 )
         return codes[0] if codes else False
 
-    def _prepare_invoicexpress_email_vals(self, ignore_no_config=False):
+    def _compute_payment_state(self):
+        # payment_state is a stored computed field: its transitions never pass
+        # through write(), so the settle hook lives here. The provider call is
+        # deferred to after commit — the remote side must only hear about a
+        # payment that actually persisted.
+        previous = {move.id: move.payment_state for move in self}
+        res = super()._compute_payment_state()
+        for move in self:
+            if move.payment_state == "paid" and previous.get(move.id) != "paid":
+                move._l10n_pt_settle_document()
+        return res
+
+    @after_commit
+    def _l10n_pt_settle_document(self):
         self.ensure_one()
-        template_id = self.journal_id.invoicexpress_template_id
-        if not template_id:
-            if ignore_no_config:
-                return
-            raise exceptions.UserError(
-                self.env._(
-                    "Configure the InvoiceXpress email template "
-                    "on journal %(journal)s.",
-                    journal=self.journal_id.display_name,
-                )
-            )
-        values = template_id._generate_template([self.id], ["subject", "body_html"])[
-            self.id
-        ]
-        # Recipient fields render through _generate_template's default
-        # recipient logic, which returns partners instead of the template's
-        # email expressions; render them directly instead.
-        email_to = template_id._render_field("email_to", [self.id])[self.id]
-        email_cc = template_id._render_field("email_cc", [self.id])[self.id]
-        if not email_to and not ignore_no_config:
-            raise exceptions.UserError(
-                self.env._("No address to send invoice email to.")
-            )
-        email_data = None
-        if email_to:
-            email_data = {
-                "message": {
-                    "client": {"email": email_to, "save": "0"},
-                    "cc": email_cc or "",
-                    "subject": values["subject"],
-                    "body": values["body_html"],
-                }
-            }
-        return email_data
+        if not self.l10n_pt_doc_id:
+            return
+        provider = self._l10n_pt_provider()
+        if provider is not None and provider.code == "invoicexpress":
+            provider._settle_document(self)
 
 
 class AccountMoveLine(models.Model):

@@ -25,6 +25,8 @@ class TestResPartnerInvoiceXpress(common.TransactionCase):
             {
                 "name": "Other Company",
                 "country_id": self.env.ref("base.pt").id,
+                "invoicexpress_account_name": "ACCOUNT",
+                "invoicexpress_api_key": "APIKEY",
             }
         )
         journal = self.env["account.journal"].create(
@@ -33,8 +35,6 @@ class TestResPartnerInvoiceXpress(common.TransactionCase):
                 "code": "INVX",
                 "type": "sale",
                 "company_id": other_company.id,
-                "invoicexpress_account_name": "ACCOUNT",
-                "invoicexpress_api_key": "APIKEY",
             }
         )
         partner = self.env["res.partner"].create(

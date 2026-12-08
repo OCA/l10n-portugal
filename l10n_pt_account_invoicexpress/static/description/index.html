@@ -375,110 +375,182 @@ ul.auto-toc {
 !! source digest: sha256:ab67d8ca5d726a3ace4cd4b1ad9561bffb09a8e48c26cc8ce31f1f011fa822ab
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! -->
 <p><a class="reference external image-reference" href="https://odoo-community.org/page/development-status"><img alt="Production/Stable" src="https://img.shields.io/badge/maturity-Production%2FStable-green.png" /></a> <a class="reference external image-reference" href="http://www.gnu.org/licenses/agpl-3.0-standalone.html"><img alt="License: AGPL-3" src="https://img.shields.io/badge/license-AGPL--3-blue.png" /></a> <a class="reference external image-reference" href="https://github.com/OCA/l10n-portugal/tree/20.0/l10n_pt_account_invoicexpress"><img alt="OCA/l10n-portugal" src="https://img.shields.io/badge/github-OCA%2Fl10n--portugal-lightgray.png?logo=github" /></a> <a class="reference external image-reference" href="https://translation.odoo-community.org/projects/l10n-portugal-20-0/l10n-portugal-20-0-l10n_pt_account_invoicexpress"><img alt="Translate me on Weblate" src="https://img.shields.io/badge/weblate-Translate%20me-F47D42.png" /></a> <a class="reference external image-reference" href="https://runboat.odoo-community.org/builds?repo=OCA/l10n-portugal&amp;target_branch=20.0"><img alt="Try me on Runboat" src="https://img.shields.io/badge/runboat-Try%20me-875A7B.png" /></a></p>
-<p>Generate Portuguese tax authority legal Invoices (“Faturas”) using
-InvoiceXpress.</p>
-<p>InvoiceXpress is a paid service. Visit <a class="reference external" href="https://invoicexpress.com">https://invoicexpress.com</a> for
-more details.</p>
-<p>Once the InvoiceXpress connection is configured, the invoice CONFIRM
-button automatically generates the InvoiceXpress invoice.</p>
-<p>If the InvoiceXpress Invoice email template is configured, the
-InvoiceXpress service will also send the invoice by email, using the
-details in Odoo configured email template.</p>
-<p>The generated InvoiceXpress PDF is stored as the invoice’s reference
-document, so the standard Odoo SEND &amp; PRINT button mails the certified
-document — other print layouts are not allowed by the Portuguese Tax
-Authority.</p>
-<p>Legal transport documents (“Guias de Transporte” e “Guias de Remessa)
-are also supported through an extension module. For this please ensure
-that “l10n_pt_stock_invoicexpress” is installed.</p>
+<p>Issue Portuguese customer invoices, invoice receipts, simplified
+invoices, and credit notes through
+<a class="reference external" href="https://invoicexpress.com">InvoiceXpress</a>, a certified invoicing
+service. InvoiceXpress issues and numbers the legal document when you
+post it in Odoo.</p>
+<p>Odoo uses the certified InvoiceXpress PDF for printing and standard Send
+&amp; Print. Sending directly from InvoiceXpress is optional and is not
+triggered by posting.</p>
 <p><strong>Table of contents</strong></p>
 <div class="contents local topic" id="contents">
 <ul class="simple">
-<li><a class="reference internal" href="#configuration" id="toc-entry-1">Configuration</a></li>
-<li><a class="reference internal" href="#usage" id="toc-entry-2">Usage</a></li>
-<li><a class="reference internal" href="#bug-tracker" id="toc-entry-3">Bug Tracker</a></li>
-<li><a class="reference internal" href="#credits" id="toc-entry-4">Credits</a><ul>
-<li><a class="reference internal" href="#authors" id="toc-entry-5">Authors</a></li>
-<li><a class="reference internal" href="#contributors" id="toc-entry-6">Contributors</a></li>
-<li><a class="reference internal" href="#maintainers" id="toc-entry-7">Maintainers</a></li>
+<li><a class="reference internal" href="#configuration" id="toc-entry-1">Configuration</a><ul>
+<li><a class="reference internal" href="#set-up-invoicexpress" id="toc-entry-2">Set up InvoiceXpress</a></li>
+<li><a class="reference internal" href="#connect-an-odoo-company" id="toc-entry-3">Connect an Odoo company</a></li>
+<li><a class="reference internal" href="#connect-an-odoo-sales-journal" id="toc-entry-4">Connect an Odoo sales journal</a></li>
+<li><a class="reference internal" href="#before-going-live" id="toc-entry-5">Before going live</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#usage" id="toc-entry-6">Usage</a><ul>
+<li><a class="reference internal" href="#issue-an-invoice" id="toc-entry-7">Issue an invoice</a></li>
+<li><a class="reference internal" href="#print-or-backfill-a-certified-pdf" id="toc-entry-8">Print or backfill a certified PDF</a></li>
+<li><a class="reference internal" href="#send-an-invoice" id="toc-entry-9">Send an invoice</a></li>
+<li><a class="reference internal" href="#credit-notes-and-reporting" id="toc-entry-10">Credit notes and reporting</a></li>
+<li><a class="reference internal" href="#live-api-test" id="toc-entry-11">Live API test</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#bug-tracker" id="toc-entry-12">Bug Tracker</a></li>
+<li><a class="reference internal" href="#credits" id="toc-entry-13">Credits</a><ul>
+<li><a class="reference internal" href="#authors" id="toc-entry-14">Authors</a></li>
+<li><a class="reference internal" href="#contributors" id="toc-entry-15">Contributors</a></li>
+<li><a class="reference internal" href="#maintainers" id="toc-entry-16">Maintainers</a></li>
 </ul>
 </li>
 </ul>
 </div>
 <div class="section" id="configuration">
 <h2><a class="toc-backref" href="#toc-entry-1">Configuration</a></h2>
-<p>To configure:</p>
+<div class="section" id="set-up-invoicexpress">
+<h3><a class="toc-backref" href="#toc-entry-2">Set up InvoiceXpress</a></h3>
+<p>InvoiceXpress is a paid certified-invoicing service. Before connecting
+Odoo, prepare the account using the official <a class="reference external" href="https://invoicexpress.com/faqs/api/utilizar/">InvoiceXpress API setup
+tutorial</a> (Portuguese):</p>
 <ul class="simple">
-<li>Navigate to Settings/General Settings.</li>
-<li>In the “Invoicing” configuration section, locate the “InvoiceXpress”
-subsection: There you can set:<ul>
-<li>InvoiceXpress Account Name</li>
-<li>InvoiceXpress API Key</li>
-<li>InvoiceXpress Invoice Email Template</li>
+<li>In the InvoiceXpress account, verify the company name, address and
+Portuguese NIF match the Odoo company.</li>
+<li>Set up the invoice series following the official <a class="reference external" href="https://invoicexpress.com/blog/series-de-faturacao-o-que-sao-e-como-comunicar/">series setup
+guide</a>
+and confirm the proper series and defaults for each document type,
+including AT registration where applicable. Odoo does not configure or
+send a series — it uses the account’s defaults.</li>
+<li>Confirm the AT communication method with your accountant using the <a class="reference external" href="https://invoicexpress.com/faqs/at/comunicacao-documentos/">AT
+communication
+guide</a>.</li>
+<li>Generate an API key under <strong>Conta &gt; Integrações &gt; API &gt; Gerar chave</strong>
+in the InvoiceXpress web app.</li>
+<li>Note the account name: it is the subdomain before
+<tt class="docutils literal">.app.invoicexpress.com</tt> — do not copy the whole URL. Keep the API
+key private.</li>
 </ul>
-</li>
-<li>In “Invoicing/Accounting” configuration section, locate the Sales
-Journals, and set the “InvoiceXpress Doc Type”. This is required
-before invoices before any invoice can be created.</li>
-</ul>
-<p>The email template is used to prepare the details for the email the
-InvoiceXpress service sends with the invoice:</p>
+</div>
+<div class="section" id="connect-an-odoo-company">
+<h3><a class="toc-backref" href="#toc-entry-3">Connect an Odoo company</a></h3>
+<ol class="arabic simple">
+<li>Switch to the Portuguese company that issues the documents.</li>
+<li>As an accounting administrator, open <strong>Settings</strong> and locate
+<strong>Portugal Certified Invoicing</strong>. Under <strong>InvoiceXpress API</strong>, fill
+in <strong>Account Name</strong> and <strong>API Key</strong>, then save.</li>
+</ol>
+<p>Each Odoo company maps to one InvoiceXpress account. Do not change the
+account name on a company that already issued invoices.</p>
+</div>
+<div class="section" id="connect-an-odoo-sales-journal">
+<h3><a class="toc-backref" href="#toc-entry-4">Connect an Odoo sales journal</a></h3>
+<ol class="arabic simple">
+<li>As an accounting administrator, open <strong>Accounting &gt; Configuration</strong>.
+Under <strong>Accounting</strong>, select <strong>Journals</strong> and open the sales journal.</li>
+<li>Select <strong>InvoiceXpress</strong> in <strong>Legal Document Provider</strong>, then fill in
+<strong>InvoiceXpress Doc Type</strong> (Invoice, Invoice Receipt or Simplified
+Invoice). The journal reuses the company’s InvoiceXpress credentials
+configured in Settings.</li>
+</ol>
+</div>
+<div class="section" id="before-going-live">
+<h3><a class="toc-backref" href="#toc-entry-5">Before going live</a></h3>
 <ul class="simple">
-<li>“To” email address</li>
-<li>“Cc” email address</li>
-<li>Subject</li>
-<li>Body</li>
+<li>Test posting from a disposable Odoo database connected to an
+InvoiceXpress sandbox, not a production account.</li>
+<li>Verify the remote document number and that <strong>Print</strong> shows the
+certified InvoiceXpress PDF.</li>
+<li>Send invoices with the standard Odoo <strong>Send &amp; Print</strong> action; it uses
+the stored certified PDF.</li>
 </ul>
-<p>Translations are supported, and the customer language is used to render
-the email details.</p>
-<p>The InvoiceXpress configuration is per company, and can also be modified
-directly on the Company form, if the Developer Mode is enabled.</p>
-<p>On the Journal form, for sales journals, a flag is available to allow
-disabling the InvoiceXpress integration. This can be useful for a
-journal that was used temporarily to import invoice history, for
-reporting purposes, ond was then disabled, or to allow that journal to
-use a different legal invoicing system.</p>
-<p>Note that all invoices generated MUST use a certified invoicing system.
-For a portuguese company, you cannot have some of the invoices being
-generated by Odoo itself. So use this option at your own risk, and only
-in the cases you are sure to be compliant with TPortugues Tax Authority
-invoicing regulations.</p>
+</div>
 </div>
 <div class="section" id="usage">
-<h2><a class="toc-backref" href="#toc-entry-2">Usage</a></h2>
-<p>On an Invoice, the CONFIRM button automatically generates an invoice on
-the InvoiceXpress service, and downloads its PDF as the invoice’s
-reference document. The standard Odoo <strong>Send &amp; Print</strong> button sends this
-certified PDF by email — Odoo-generated invoice layouts are not used.</p>
-<p>The “View Document” button opens the document page on InvoiceXpress, and
-the “Email via Provider” button asks the InvoiceXpress service to send
-the email itself (requires the InvoiceXpress email template).</p>
-<p>The Invoice form shows an “InvoiceXpress” tab containing details for the
-corresponding InvoiceXpress document.</p>
-<p>Invoices:</p>
+<h2><a class="toc-backref" href="#toc-entry-6">Usage</a></h2>
+<div class="section" id="issue-an-invoice">
+<h3><a class="toc-backref" href="#toc-entry-7">Issue an invoice</a></h3>
+<ol class="arabic simple">
+<li>Open the customer invoice and make sure it uses a sales journal
+configured for InvoiceXpress.</li>
+<li>Check each product line has exactly one tax. A 0% tax needs its VAT
+exemption reason configured on the tax itself, and all zero-rated
+lines on the invoice must share a single exemption code — split
+invoices that mix different exemption reasons.</li>
+<li>Confirm the invoice. Odoo posts it, InvoiceXpress issues and numbers
+the legal document, and its number is used on the invoice.</li>
+<li>Odoo then tries to fetch the certified PDF. If InvoiceXpress is still
+generating it, printing again later simply retries — do not repost
+the invoice.</li>
+</ol>
+<p>InvoiceXpress does not accept negative unit prices or quantities. Use a
+percentage discount on the affected line instead of a negative discount
+line where appropriate.</p>
+<p>The invoice form shows the provider details under <strong>Portugal Fiscal
+Document</strong> and the computed VAT exemption under <strong>InvoiceXpress</strong>. The
+<strong>Fiscal Documents</strong> smart button lists the registry entries and keeps
+the provider-side preview link when one was stored.</p>
+</div>
+<div class="section" id="print-or-backfill-a-certified-pdf">
+<h3><a class="toc-backref" href="#toc-entry-8">Print or backfill a certified PDF</a></h3>
+<p>To backfill a PDF, open a posted InvoiceXpress invoice migrated from
+before Odoo 20 and choose <strong>Print</strong>. The invoice needs its original
+InvoiceXpress document ID, and its journal must still point to the
+InvoiceXpress account that issued it.</p>
+<p>The certified PDF is fetched and cached on demand: printing accepts only
+the verified provider document — it never reissues the invoice, sends
+email, or falls back to an Odoo layout. There is no dedicated bulk
+backfill action. If the PDF is unavailable, retry later or check the
+company’s InvoiceXpress credentials.</p>
+</div>
+<div class="section" id="send-an-invoice">
+<h3><a class="toc-backref" href="#toc-entry-9">Send an invoice</a></h3>
+<p>Use the standard Odoo <strong>Send &amp; Print</strong> action: it mails the certified
+InvoiceXpress PDF stored on the invoice. Posting never sends email
+automatically.</p>
+</div>
+<div class="section" id="credit-notes-and-reporting">
+<h3><a class="toc-backref" href="#toc-entry-10">Credit notes and reporting</a></h3>
+<p>Credit notes linked to an InvoiceXpress invoice carry the original
+document reference automatically. For a standalone credit note against
+an invoice issued outside InvoiceXpress, fill <strong>Reference</strong> with the
+full legal series/number (e.g. <tt class="docutils literal">FT A/1</tt>) before posting.</p>
+<p>To increase an issued amount, open the original customer invoice and use
+Odoo’s Debit Note action. Choose a sales journal connected to the same
+InvoiceXpress account for InvoiceXpress-issued originals, enter the
+adjustment lines, and confirm. InvoiceXpress issues an ND and keeps the
+original document reference.</p>
+<p>If you report these invoices via SAF-T, download the export from
+InvoiceXpress.</p>
+</div>
+<div class="section" id="live-api-test">
+<h3><a class="toc-backref" href="#toc-entry-11">Live API test</a></h3>
+<p><tt class="docutils literal">TestInvoiceXpressLive</tt> is an opt-in smoke test that performs a real,
+read-only <tt class="docutils literal">GET taxes.json</tt> request against InvoiceXpress. It carries
+the <tt class="docutils literal"><span class="pre">-standard</span></tt> tag, so the ordinary test suite never runs it, and it
+only executes when all three environment variables are set — take them
+from your secret store or shell, never hardcode them:</p>
 <ul class="simple">
-<li>Added support to the different documents types: Invoice, Invoice
-Receipt, Simplified Invoice. The default document type is set on the
-Journal, and can be changed on the Invoice form.</li>
-<li>Use the invoice commercial partner for the name and address, instead
-of the invoice contact.</li>
-<li>Added support for the Terms and Conditions/Observations field</li>
-<li>Added to Credit Notes the link to the source Invoice</li>
-<li>For standalone credit notes (invoices created outside InvoiceXpress),
-fill the Reference field with the invoice series/number (e.g., “FT
-A/1”) before posting</li>
-<li>Each invoice line must have exactly one tax configured; InvoiceXpress
-accepts a single tax per item.</li>
-<li>A 0% tax needs a VAT exemption reason configured on the tax itself;
-the reason is sent once for the whole document.</li>
-<li>Invoices whose lines use different exemption reasons are rejected
-before sending — split them into one invoice per reason.</li>
+<li><tt class="docutils literal">INVOICEXPRESS_ACCOUNT_NAME</tt></li>
+<li><tt class="docutils literal">INVOICEXPRESS_API_KEY</tt></li>
+<li><tt class="docutils literal">INVOICEXPRESS_COMPANY_VAT</tt></li>
 </ul>
-<p>The monthly SAF-T file should be downloaded from the InvoiceXpress
-website.</p>
+<p><tt class="docutils literal">INVOICEXPRESS_COMPANY_VAT</tt> configures the VAT of the local Portuguese
+test company; the <tt class="docutils literal">GET taxes.json</tt> request does not send it and does
+not verify the remote tax identity. If any variable is missing, the test
+skips. Run it against a disposable installed Odoo 20 database with:</p>
+<pre class="literal-block">
+odoo-bin -d &lt;test-database&gt; -u l10n_pt_account_invoicexpress \
+    --test-tags invoicexpress_live/l10n_pt_account_invoicexpress \
+    --stop-after-init
+</pre>
+</div>
 </div>
 <div class="section" id="bug-tracker">
-<h2><a class="toc-backref" href="#toc-entry-3">Bug Tracker</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-12">Bug Tracker</a></h2>
 <p>Bugs are tracked on <a class="reference external" href="https://github.com/OCA/l10n-portugal/issues">GitHub Issues</a>.
 In case of trouble, please check there if your issue has already been reported.
 If you spotted it first, help us to smash it by providing a detailed and welcomed
@@ -486,22 +558,22 @@ If you spotted it first, help us to smash it by providing a detailed and welcome
 <p>Do not contact contributors directly about support or help with technical issues.</p>
 </div>
 <div class="section" id="credits">
-<h2><a class="toc-backref" href="#toc-entry-4">Credits</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-13">Credits</a></h2>
 <div class="section" id="authors">
-<h3><a class="toc-backref" href="#toc-entry-5">Authors</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-14">Authors</a></h3>
 <ul class="simple">
 <li>Open Source Integrators</li>
 </ul>
 </div>
 <div class="section" id="contributors">
-<h3><a class="toc-backref" href="#toc-entry-6">Contributors</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-15">Contributors</a></h3>
 <ul class="simple">
 <li>Daniel Reis &lt;<a class="reference external" href="mailto:dreis&#64;opensourceintegrators.com">dreis&#64;opensourceintegrators.com</a>&gt;, <a class="reference external" href="https://www.opensourceintegrators.eu">Open Source
 Integrators</a></li>
 </ul>
 </div>
 <div class="section" id="maintainers">
-<h3><a class="toc-backref" href="#toc-entry-7">Maintainers</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-16">Maintainers</a></h3>
 <p>This module is maintained by the OCA.</p>
 <a class="reference external image-reference" href="https://odoo-community.org">
 <img alt="Odoo Community Association" src="https://odoo-community.org/logo.png" />

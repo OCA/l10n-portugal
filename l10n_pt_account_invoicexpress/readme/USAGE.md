@@ -16,9 +16,10 @@ InvoiceXpress does not accept negative unit prices or quantities. Use
 a percentage discount on the affected line instead of a negative
 discount line where appropriate.
 
-The invoice form shows an "InvoiceXpress" tab with the provider
-document details. **View Document** opens the document page on
-InvoiceXpress when a link is available, and otherwise fetches the PDF.
+The invoice form shows the provider details under **Portugal Fiscal
+Document** and the computed VAT exemption under **InvoiceXpress**. The
+**Fiscal Documents** smart button lists the registry entries and keeps
+the provider-side preview link when one was stored.
 
 ## Print or backfill a certified PDF
 
@@ -31,16 +32,13 @@ The certified PDF is fetched and cached on demand: printing accepts
 only the verified provider document — it never reissues the invoice,
 sends email, or falls back to an Odoo layout. There is no dedicated
 bulk backfill action. If the PDF is unavailable, retry later or check
-the journal's InvoiceXpress credentials.
+the company's InvoiceXpress credentials.
 
 ## Send an invoice
 
-Use the standard **Send & Print** for normal delivery — it mails the
-certified InvoiceXpress PDF. If the sales journal has an
-**InvoiceXpress Email Template** and the document is issued,
-**Email via Provider** is also available; use it instead when you want
-InvoiceXpress itself to send the email. Posting never sends email
-automatically — pick one path per invoice.
+Use the standard Odoo **Send & Print** action: it mails the certified
+InvoiceXpress PDF stored on the invoice. Posting never sends email
+automatically.
 
 ## Credit notes and reporting
 

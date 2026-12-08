@@ -11,28 +11,60 @@ from urllib.parse import urlsplit
 import requests
 from werkzeug.urls import url_join
 
-from odoo import exceptions, models
+from odoo import exceptions, fields, models
 
 _logger = logging.getLogger(__name__)
 
+# AT document type -> InvoiceXpress endpoint/document vocabulary.
+INVOICEXPRESS_DOC_TYPES = {
+    "FT": "invoice",
+    "FR": "invoice_receipt",
+    "FS": "simplified_invoice",
+    "NC": "credit_note",
+    "ND": "debit_note",
+}
+# Journal document type selection -> AT code.
+JOURNAL_DOC_TYPES = {
+    "invoice": "FT",
+    "invoice_receipt": "FR",
+    "simplified_invoice": "FS",
+}
+DOC_TYPE_PREFIXES = {
+    "FT": "FT",
+    "FR": "FR",
+    "FS": "FS",
+    "NC": "NC",
+    "ND": "ND",
+}
 
-class InvoiceXpress(models.AbstractModel):
-    _name = "account.provider.invoicexpress"
-    _inherit = "l10n_pt.invoice.provider"
-    _description = "InvoiceXpress connector"
 
-    _provider_code = "invoicexpress"
+def _archive_invoicexpress_providers(records):
+    # Provider rows are kept for history; uninstalling the adapter
+    # archives them so journals stop offering a dead provider.
+    records.sudo().write({"active": False})
+
+
+# pylint: disable=consider-merging-classes-inherited
+class L10nPtFiscalProviderInvoiceXpress(models.Model):
+    _inherit = "l10n_pt.fiscal.provider"
+
+    code = fields.Selection(
+        selection_add=[("invoicexpress", "InvoiceXpress")],
+        ondelete={"invoicexpress": _archive_invoicexpress_providers},
+    )
+
+    # -- Configuration ------------------------------------------------------
 
     def _get_config(self, journal):
         journal.check_access("read")
-        account_name = journal.invoicexpress_account_name
-        api_key = journal.sudo().invoicexpress_api_key
+        company = journal.company_id.sudo()
+        account_name = company.invoicexpress_account_name
+        api_key = company.invoicexpress_api_key
         if not account_name or not api_key:
             raise exceptions.UserError(
                 self.env._(
                     "Set the InvoiceXpress account name and API key "
-                    "on journal %(journal)s.",
-                    journal=journal.display_name,
+                    "in the company settings."
                 )
             )
         if not re.fullmatch(
@@ -78,7 +110,7 @@ class InvoiceXpress(models.AbstractModel):
                 if response.content:
                     json_data = response.json()
                     errors = json_data.get("errors", [])
-            except (ValueError, requests.exceptions.JSONDecodeError):
+            except ValueError:
                 # Response doesn't contain JSON, use text content or empty errors
                 if response.text:
                     errors = [response.text]
@@ -135,73 +167,123 @@ class InvoiceXpress(models.AbstractModel):
             headers=request_headers,
             timeout=15,
         )
-        _logger.debug(
-            "\nResponse %s: %s",
-            response.status_code,
-            pprint.pformat(response.json(), indent=1)
-            if response.text.startswith("{")
-            else response.text,
-        )
+        try:
+            response_data = (
+                pprint.pformat(response.json(), indent=1)
+                if response.text.startswith("{")
+                else response.text
+            )
+        except ValueError:
+            response_data = response.text
+        _logger.debug("\nResponse %s: %s", response.status_code, response_data)
         if raise_errors:
             self._check_http_status(response)
         return response
 
-    # l10n_pt.invoice.provider contract
+    # -- l10n_pt.fiscal.provider contract ------------------------------------
 
-    def is_available(self, journal):
+    def _is_available(self, journal):
+        if self.code != "invoicexpress":
+            return super()._is_available(journal)
+        company = journal.company_id.sudo()
         return bool(
-            journal.company_id.country_code == "PT"
-            and journal.sudo().invoicexpress_api_key
-            and journal.invoicexpress_account_name
-            and journal.invoicexpress_doc_type
-            and journal.invoicexpress_doc_type != "none"
+            journal._name == "account.journal"
+            and journal.country_code == "PT"
+            and company.invoicexpress_api_key
+            and company.invoicexpress_account_name
+            and JOURNAL_DOC_TYPES.get(journal.invoicexpress_doc_type)
         )
 
-    def can_email_document(self, journal):
-        return bool(journal.invoicexpress_template_id)
-
-    def get_document_type(self, document):
-        doctype = document.journal_id.invoicexpress_doc_type
-        if not doctype or doctype == "none":
-            return
+    def _get_document_type(self, document):
+        if self.code != "invoicexpress":
+            return super()._get_document_type(document)
+        if document._name != "account.move":
+            return False
         if document.move_type == "out_refund":
-            return "credit_note"
+            return "NC"
         if document.move_type == "out_invoice" and document.debit_origin_id:
-            return "debit_note"
-        return doctype
+            return "ND"
+        return (
+            JOURNAL_DOC_TYPES.get(document.journal_id.invoicexpress_doc_type) or False
+        )
 
-    def get_doc_prefix(self, doc_type):
-        return {
-            "invoice": "FT",
-            "invoice_receipt": "FR",
-            "simplified_invoice": "FS",
-            "vat_moss_invoice": "FVM",
-            # vat_moss_credit_note does not have a prefix!
-            "credit_note": "NC",
-            "debit_note": "ND",
-        }.get(doc_type)
+    def _check_document_before_issue(self, document):
+        if self.code != "invoicexpress":
+            return super()._check_document_before_issue(document)
+        document.ensure_one()
+        if document._name != "account.move":
+            return
+        if document.journal_id.l10n_pt_doc_provider_id != self:
+            raise exceptions.UserError(
+                self.env._(
+                    "The journal %(journal)s is not assigned to the "
+                    "InvoiceXpress provider.",
+                    journal=document.journal_id.display_name,
+                )
+            )
+        if not self._is_available(document.journal_id):
+            raise exceptions.UserError(
+                self.env._(
+                    "InvoiceXpress is not configured for journal %(journal)s: "
+                    "set the account name, API key and document type.",
+                    journal=document.journal_id.display_name,
+                )
+            )
+        document._validate_invoicexpress_nonnegative_lines()
+        document._validate_invoicexpress_tax_exemption()
+        if document.l10n_pt_doc_type == "ND":
+            document._prepare_invoicexpress_debit_reference(document.debit_origin_id)
 
-    def prepare_document_vals(self, document):
-        return document._prepare_invoicexpress_vals()
-
-    def create_document(self, document):
-        doctype = document.l10n_pt_doc_type
+    def _create_fiscal_document(self, document):
+        if self.code != "invoicexpress":
+            return super()._create_fiscal_document(document)
+        document.ensure_one()
+        document.check_access("write")
+        if document._name != "account.move":
+            return
+        if document.l10n_pt_doc_provider_id != self:
+            raise exceptions.UserError(
+                self.env._(
+                    "The document %(doc)s is not assigned to the "
+                    "InvoiceXpress provider.",
+                    doc=document.display_name,
+                )
+            )
+        if document.state != "posted":
+            raise exceptions.UserError(
+                self.env._(
+                    "Post the invoice before issuing the InvoiceXpress document."
+                )
+            )
+        if document.l10n_pt_doc_id:
+            return
+        self._check_document_before_issue(document)
+        doc_type = document.l10n_pt_doc_type
+        doctype = INVOICEXPRESS_DOC_TYPES.get(doc_type)
+        if not doctype:
+            raise exceptions.UserError(
+                self.env._(
+                    "InvoiceXpress cannot issue %(type)s documents.",
+                    type=doc_type or "?",
+                )
+            )
         payload = document._prepare_invoicexpress_vals()
         response = self._call(
             document.journal_id, f"{doctype}s.json", "POST", payload=payload
         ).json()
         values = response.get(doctype)
-        if not values:
+        remote_id = values and values.get("id")
+        if not remote_id:
             raise exceptions.UserError(
                 self.env._(
-                    "Something went wrong: the InvoiceXpress response looks empty."
+                    "Something went wrong: the InvoiceXpress response "
+                    "is missing the document id."
                 )
             )
-        document.l10n_pt_doc_id = values.get("id")
-        document.l10n_pt_doc_permalink = values.get("permalink")
+        permalink = values.get("permalink")
         response1 = self._call(
             document.journal_id,
-            f"{doctype}s/{document.l10n_pt_doc_id}/change-state.json",
+            f"{doctype}s/{remote_id}/change-state.json",
             "PUT",
             payload={"invoice": {"state": "finalized"}},
             raise_errors=True,
@@ -215,51 +297,75 @@ class InvoiceXpress(models.AbstractModel):
                     " is missing a sequence number."
                 )
             )
-        prefix = self.get_doc_prefix(doctype)
+        prefix = DOC_TYPE_PREFIXES.get(doc_type)
         doc_number = f"{prefix} {seqnum}" if prefix else seqnum
-        document.l10n_pt_doc_number = doc_number
-        if document._name == "account.move":
-            if document.payment_reference == document.name:
-                document.payment_reference = doc_number
-            document.name = doc_number
-        document._l10n_pt_doc_post_message(self._description)
-
-    def settle_document(self, document):
-        doctype = document.l10n_pt_doc_type
-        response = self._call(
-            document.journal_id,
-            f"{doctype}s/{document.l10n_pt_doc_id}/change-state.json",
-            "PUT",
-            payload={"invoice": {"state": "settled"}},
-            raise_errors=True,
-        ).json()
-        if not response.get(doctype, {}).get("inverted_sequence_number"):
-            raise exceptions.UserError(
-                self.env._(
-                    "Something went wrong: the InvoiceXpress response"
-                    " is missing a sequence number."
-                )
-            )
-        document.message_post(
-            body=self.env._("InvoiceXpress record has been modified to Paid.")
+        document._l10n_pt_store_document(
+            remote_id, doc_number, extra={"invoicexpress_remote_doc_type": doctype}
         )
+        self._register_fiscal_document(
+            document, doc_type, remote_id, doc_number, permalink, payload
+        )
+        document.message_post(
+            body=self.env._(
+                "InvoiceXpress record has been created for this document:"
+                "<ul><li>Id: %(doc_id)s</li><li>Number: %(number)s</li></ul>",
+                doc_id=remote_id,
+                number=doc_number,
+            )
+        )
+        if document.payment_reference == document.name:
+            document.payment_reference = doc_number
 
-    def email_document(self, document, ignore_no_config=False):
-        doctype = document.l10n_pt_doc_type
-        endpoint = f"{doctype}s/{document.l10n_pt_doc_id}/email-document.json"
-        payload = document._prepare_invoicexpress_email_vals(ignore_no_config)
-        if payload:
-            self._call(document.journal_id, endpoint, "PUT", payload=payload)
-            document.message_post(
-                body=self.env._(
-                    "Email sent by InvoiceXpress:"
-                    "<ul><li>To: %(email)s</li><li>Cc: %(cc)s</li></ul>",
-                    email=payload["message"]["client"]["email"],
-                    cc=payload["message"].get("cc", ""),
-                )
+    def _register_fiscal_document(
+        self, document, doc_type, remote_id, number, permalink, payload
+    ):
+        """Store the issued document in the fiscal registry."""
+        vals = {
+            "provider": self.code,
+            "company_id": document.company_id.id,
+            "doc_type": doc_type,
+            "document_kind": "invoice",
+            "remote_id": str(remote_id),
+            "name": number or False,
+            "date": document.invoice_date or document.date,
+            "currency_id": document.currency_id.id,
+            "amount_total": document.amount_total,
+            "preview_url": permalink or False,
+            "referencia_externa": payload.get("proprietary_uid"),
+        }
+        try:
+            # Reuse the move's cached PDF attachment — the registry
+            # links it instead of duplicating the bytes.
+            attachment = document._l10n_pt_ensure_document_pdf()
+        except Exception:
+            _logger.info(
+                "InvoiceXpress document %s PDF unavailable",
+                remote_id,
+                exc_info=True,
+            )
+            attachment = None
+        if attachment:
+            vals["pdf_attachment_id"] = attachment.id
+        try:
+            self.env["l10n_pt.fiscal.document"].sudo()._register_document(
+                vals, source=document
+            )
+        except Exception:
+            # The remote document is already issued; a registry failure
+            # must not roll the posting back and wedge every retry.
+            _logger.exception(
+                "InvoiceXpress document %s could not be registered "
+                "in the fiscal registry",
+                remote_id,
             )
 
-    def get_document_pdf(self, document):
+    def _get_fiscal_document_pdf(self, document):
+        if self.code != "invoicexpress":
+            return super()._get_fiscal_document_pdf(document)
+        document.ensure_one()
+        document.check_access("read")
+        if document.l10n_pt_doc_provider_id != self or not document.l10n_pt_doc_id:
+            return
         try:
             response = self._call(
                 document.journal_id,
@@ -281,21 +387,17 @@ class InvoiceXpress(models.AbstractModel):
             return
         try:
             url = urlsplit(pdf_url)
-            host = url.hostname or ""
             port = url.port
         except ValueError:
             return
         # InvoiceXpress provides a signed URL; never forward the API key
-        # or follow redirects.
+        # or follow redirects. The host is not restricted: the provider
+        # may move the PDFs between buckets and services over time.
         if (
             url.scheme != "https"
             or url.username is not None
             or url.password is not None
             or port not in (None, 443)
-            or not (
-                host.endswith(".invoicexpress.com")
-                or host == "invoicexpress-documents-pdfs.s3.eu-west-1.amazonaws.com"
-            )
         ):
             return
         try:
@@ -304,3 +406,35 @@ class InvoiceXpress(models.AbstractModel):
             return
         if pdf.status_code == 200 and pdf.content.startswith(b"%PDF-"):
             return pdf.content
+
+    # -- InvoiceXpress extras -------------------------------------------------
+
+    def _settle_document(self, document):
+        """Mark the provider document as paid/settled."""
+        self.ensure_one()
+        if self.code != "invoicexpress":
+            return
+        # Legacy VAT MOSS documents keep their remote vocabulary on the
+        # move; everything else resolves from the AT document type.
+        doctype = document.invoicexpress_remote_doc_type or INVOICEXPRESS_DOC_TYPES.get(
+            document.l10n_pt_doc_type
+        )
+        if not doctype or not document.l10n_pt_doc_id:
+            return
+        response = self._call(
+            document.journal_id,
+            f"{doctype}s/{document.l10n_pt_doc_id}/change-state.json",
+            "PUT",
+            payload={"invoice": {"state": "settled"}},
+            raise_errors=True,
+        ).json()
+        if not response.get(doctype, {}).get("inverted_sequence_number"):
+            raise exceptions.UserError(
+                self.env._(
+                    "Something went wrong: the InvoiceXpress response"
+                    " is missing a sequence number."
+                )
+            )
+        document.message_post(
+            body=self.env._("InvoiceXpress record has been modified to Paid.")
+        )
