@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template id="report_invoice_document" inherit_id="account.report_invoice_document">
+        <xpath expr="//t[@t-set='layout_document_title']" position="before">
+            <!-- Keep explicit proforma requests and label posted Portuguese
+                 customer invoices without a provider as proforma, not fiscal invoices. -->
+            <t t-set="proforma" t-value="proforma or o._l10n_pt_print_as_proforma()" />
+        </xpath>
+        <xpath expr="//div[@id='informations']" position="before">
+            <div
+                t-if="o.l10n_pt_pdf_uncertified"
+                style="border: 2px solid #d00; color: #d00; font-weight: bold; text-align: center; padding: 6px; margin-bottom: 8px;"
+            >
+                NON-CERTIFIED DOCUMENT — the certified fiscal PDF is
+                unavailable
+            </div>
+        </xpath>
+    </template>
+</odoo>
