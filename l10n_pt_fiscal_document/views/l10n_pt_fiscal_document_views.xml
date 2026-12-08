@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- The stat-button views on account.move/account.payment moved to
+         l10n_pt_account_fiscal_provider; drop the records left behind
+         by earlier versions of this module. -->
+    <delete
+        id="l10n_pt_fiscal_document.view_move_form_l10n_pt_fiscal_document"
+        model="ir.ui.view"
+    />
+    <delete
+        id="l10n_pt_fiscal_document.view_account_payment_form_l10n_pt_fiscal_document"
+        model="ir.ui.view"
+    />
+
+    <record id="l10n_pt_fiscal_document_view_list" model="ir.ui.view">
+        <field name="name">l10n_pt.fiscal.document.list</field>
+        <field name="model">l10n_pt.fiscal.document</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name" />
+                <field name="doc_type" />
+                <field name="document_kind" optional="hide" />
+                <field name="provider" />
+                <field name="date" />
+                <field name="amount_total" sum="Total" />
+                <field name="currency_id" column_invisible="1" />
+                <field name="state" />
+                <field name="preview_url" widget="url" optional="hide" />
+                <field
+                    name="company_id"
+                    groups="base.group_multi_company"
+                    optional="hide"
+                />
+            </list>
+        </field>
+    </record>
+
+    <record id="l10n_pt_fiscal_document_view_form" model="ir.ui.view">
+        <field name="name">l10n_pt.fiscal.document.form</field>
+        <field name="model">l10n_pt.fiscal.document</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button
+                        name="action_open_related_document"
+                        type="object"
+                        string="Open Related Document"
+                        invisible="not related_ref"
+                    />
+                    <button
+                        name="action_preview"
+                        type="object"
+                        string="Preview"
+                        invisible="not pdf_attachment_id and not preview_url"
+                    />
+                    <button
+                        name="action_cancel"
+                        type="object"
+                        string="Cancel"
+                        invisible="state == 'cancel'"
+                        groups="base.group_system"
+                    />
+                    <field
+                        name="state"
+                        widget="statusbar"
+                        statusbar_visible="done,cancel"
+                    />
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Fiscal document number" />
+                        </h1>
+                        <div class="text-muted">
+                            <field name="doc_type" class="me-2" />
+                        </div>
+                    </div>
+                    <group>
+                        <group string="Document">
+                            <field name="provider" />
+                            <field name="remote_id" />
+                            <field name="atcud" />
+                            <field name="environment" />
+                            <field name="referencia_externa" />
+                            <field name="related_ref" />
+                            <field name="pdf_attachment_id" />
+                            <field
+                                name="preview_url"
+                                widget="url"
+                                invisible="not preview_url"
+                            />
+                        </group>
+                        <group string="Details">
+                            <field name="date" />
+                            <field name="amount_total" />
+                            <field name="currency_id" invisible="1" />
+                            <field
+                                name="company_id"
+                                groups="base.group_multi_company"
+                            />
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="l10n_pt_fiscal_document_view_search" model="ir.ui.view">
+        <field name="name">l10n_pt.fiscal.document.search</field>
+        <field name="model">l10n_pt.fiscal.document</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="remote_id" />
+                <field name="referencia_externa" />
+                <field name="document_kind" />
+                <separator />
+                <filter name="date" date="date" />
+                <separator />
+                <filter
+                    name="group_doc_type"
+                    string="Document Type"
+                    context="{'group_by': 'doc_type'}"
+                />
+                <filter
+                    name="group_kind"
+                    string="Kind"
+                    context="{'group_by': 'document_kind'}"
+                />
+                <filter
+                    name="group_provider"
+                    string="Provider"
+                    context="{'group_by': 'provider'}"
+                />
+                <filter
+                    name="group_state"
+                    string="State"
+                    context="{'group_by': 'state'}"
+                />
+                <filter
+                    name="group_company"
+                    string="Company"
+                    context="{'group_by': 'company_id'}"
+                    groups="base.group_multi_company"
+                />
+            </search>
+        </field>
+    </record>
+
+    <record id="l10n_pt_fiscal_document_action" model="ir.actions.act_window">
+        <field name="name">Fiscal Documents</field>
+        <field name="res_model">l10n_pt.fiscal.document</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="l10n_pt_fiscal_document_view_search" />
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No fiscal documents registered yet.
+            </p>
+            <p>
+                Fiscal documents are registered here by legal document
+                providers when they issue certified documents.
+            </p>
+        </field>
+    </record>
+
+    <menuitem
+        id="l10n_pt_fiscal_document_menu"
+        name="Fiscal Documents"
+        parent="account.menu_finance_reports"
+        action="l10n_pt_fiscal_document_action"
+        groups="base.group_no_one"
+        sequence="90"
+    />
+</odoo>
