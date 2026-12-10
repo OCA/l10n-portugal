@@ -18,6 +18,10 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
     def setUp(self):
         super().setUp()
         self.StockPicking = self.env["stock.picking"]
+        self.provider = self.env["l10n_pt.fiscal.provider"]._get_provider(
+            "invoicexpress"
+        )
+        self.assertTrue(self.provider, "InvoiceXpress provider not registered")
         stock_location = self.env.ref("stock.stock_location_stock")
         self.warehouse = self.env["stock.warehouse"].search(
             [
@@ -39,8 +43,8 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         self.warehouse.company_id._update_default_doctype()
         self.warehouse.out_type_id.write(
             {
-                "l10n_pt_doc_provider": "invoicexpress",
-                "invoicexpress_doc_type": "transport",
+                "l10n_pt_doc_provider_id": self.provider.id,
+                "l10n_pt_doc_type": "GT",
             }
         )
 
@@ -77,6 +81,10 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
 
         self.delivery_order.button_validate()
         self.assertTrue(self.delivery_order.l10n_pt_doc_id)
+        self.assertTrue(self.delivery_order.l10n_pt_doc_number.startswith("GT "))
+        self.assertEqual(
+            self.delivery_order.l10n_pt_doc_type, "GT", "AT transport type"
+        )
 
     def _get_exempt_reason(self, code="M01"):
         reason = self.env["account.l10n_pt.vat.exempt.reason"].search(
@@ -89,12 +97,25 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         return reason
 
     def _create_exempt_product(self, name="Exempt Product"):
+        tax_group = self.env["account.tax.group"].search(
+            [("name", "=", "IVA0 group")], limit=1
+        )
+        if not tax_group:
+            tax_group = self.env["account.tax.group"].create(
+                {
+                    "name": "IVA0 group",
+                    "country_id": self.pt_country.id,
+                    "l10n_pt_tax_region": "PT",
+                }
+            )
         tax = self.AccountTax.create(
             {
                 "name": "IVA0",
                 "type_tax_use": "sale",
                 "amount_type": "percent",
                 "amount": 0.0,
+                "country_id": self.pt_country.id,
+                "tax_group_id": tax_group.id,
             }
         )
         tax.invoicexpress_id = "12345"
@@ -165,8 +186,8 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         picking.l10npt_vat_exempt_reason = reason
 
         vals = picking._prepare_invoicexpress_vals()
-        self.assertIn("tax_exemption", vals[picking.l10n_pt_doc_type])
-        self.assertEqual(vals[picking.l10n_pt_doc_type]["tax_exemption"], "M01")
+        self.assertIn("transport", vals)
+        self.assertEqual(vals["transport"]["tax_exemption"], "M01")
 
     def test_120_sale_order_vat_exempt_reason_from_journal(self):
         """Sale order inherits VAT exempt reason from its sales journal."""

@@ -13,17 +13,14 @@
     "maintainers": ["dreispt"],
     "development_status": "Production/Stable",
     "depends": [
-        "l10n_pt_transport_provider",
+        "l10n_pt_stock_fiscal_provider",
         "l10n_pt_account_invoicexpress",
         "sale_stock",
     ],
     "data": [
-        "views/res_company_view.xml",
-        "views/res_config_settings.xml",
         "views/stock_picking_view.xml",
         "views/stock_picking_type_view.xml",
         "views/sale_order_views.xml",
-        "data/mail_template.xml",
     ],
     "images": ["static/description/cover.png"],
     "installable": True,

@@ -1,8 +1,8 @@
-This feature depends on the InvoiceXpress Incoice generation feature.
+This feature depends on the InvoiceXpress Invoice generation feature.
 See
-<https://github.com/OCA/l10n-portugal/blob/14.0/l10n_pt_account_invoicexpress/README.rst>
+<https://github.com/OCA/l10n-portugal/blob/20.0/l10n_pt_account_invoicexpress/README.rst>
 for configuration details.
 
-An additional "InvoiceXpress Delivery Email" option is available, to
-configure the email template preparing the details for the emailto be
-sent by the InvoiceXpress service.
+On Delivery Orders and Internal Transfer documents, validating the
+transfer automatically generates an InvoiceXpress "Guia de Transporte"
+for the Done quantities.
