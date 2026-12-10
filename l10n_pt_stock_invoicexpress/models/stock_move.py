@@ -11,6 +11,7 @@ class StockMove(models.Model):
         "account.tax",
         string="InvoiceXpress Tax",
         compute="_compute_l10npt_invoicexpress_tax_id",
+        store=True,
         help="Tax used for the InvoiceXpress transport document line.",
     )
 

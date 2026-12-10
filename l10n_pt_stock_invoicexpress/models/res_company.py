@@ -1,22 +1,11 @@
 # Copyright (C) 2021 Open Source Integrators
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo import api, fields, models
+from odoo import api, models
 
 
 class Company(models.Model):
     _inherit = "res.company"
-
-    invoicexpress_delivery_template_id = fields.Many2one(
-        "mail.template",
-        "InvoiceXpress Delivery Email",
-        domain="[('model', '=', 'stock.picking')]",
-        default=lambda self: self.env.ref(
-            "l10n_pt_stock_invoicexpress.email_template_delivey", False
-        ),
-        help="Used to generate the To, Cc, Subject and Body"
-        " for the InvoiceXpress email sending the Delivery document.",
-    )
 
     def _update_default_doctype(self):
         """
@@ -24,16 +13,26 @@ class Company(models.Model):
         to existing delivery/outgoing operation Types
         that don't have a doc type set yet.
         """
-        for company in self.filtered("has_invoicexpress"):
+        Provider = self.env["l10n_pt.fiscal.provider"]
+        provider = Provider._get_provider("invoicexpress")
+        if not provider:
+            return
+        for company in self.filtered(
+            lambda c: c.invoicexpress_account_name and c.invoicexpress_api_key
+        ):
             pick_types_todo = self.env["stock.picking.type"].search(
                 [
                     ("company_id", "=", company.id),
-                    ("invoicexpress_doc_type", "=", False),
+                    ("l10n_pt_doc_provider_id", "=", False),
+                    ("code", "=", "outgoing"),
                 ]
             )
             for picktype in pick_types_todo:
-                picktype.invoicexpress_doc_type = (
-                    picktype._default_invoicexpress_doc_type()
+                picktype.write(
+                    {
+                        "l10n_pt_doc_provider_id": provider.id,
+                        "l10n_pt_doc_type": "GT",
+                    }
                 )
 
     @api.model

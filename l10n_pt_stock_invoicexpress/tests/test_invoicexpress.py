@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -18,6 +19,10 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
     def setUp(self):
         super().setUp()
         self.StockPicking = self.env["stock.picking"]
+        self.provider = self.env["l10n_pt.fiscal.provider"]._get_provider(
+            "invoicexpress"
+        )
+        self.assertTrue(self.provider, "InvoiceXpress provider not registered")
         stock_location = self.env.ref("stock.stock_location_stock")
         self.warehouse = self.env["stock.warehouse"].search(
             [
@@ -39,8 +44,8 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         self.warehouse.company_id._update_default_doctype()
         self.warehouse.out_type_id.write(
             {
-                "l10n_pt_doc_provider": "invoicexpress",
-                "invoicexpress_doc_type": "transport",
+                "l10n_pt_doc_provider_id": self.provider.id,
+                "l10n_pt_doc_type": "GT",
             }
         )
 
@@ -77,29 +82,42 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
 
         self.delivery_order.button_validate()
         self.assertTrue(self.delivery_order.l10n_pt_doc_id)
-
-    def _get_exempt_reason(self, code="M01"):
-        reason = self.env["account.l10n_pt.vat.exempt.reason"].search(
-            [("code", "=", code)], limit=1
+        self.assertTrue(self.delivery_order.l10n_pt_doc_number.startswith("GT "))
+        self.assertEqual(
+            self.delivery_order.l10n_pt_doc_type, "GT", "AT transport type"
         )
-        if not reason:
-            reason = self.env["account.l10n_pt.vat.exempt.reason"].create(
-                {"name": f"Reason {code}", "code": code}
-            )
-        return reason
 
-    def _create_exempt_product(self, name="Exempt Product"):
-        tax = self.AccountTax.create(
+    def _create_exempt_product(self, name="Exempt Product", reason="M01"):
+        tax_group = self.env["account.tax.group"].search(
+            [("name", "=", "IVA0 group")], limit=1
+        )
+        if not tax_group:
+            tax_group = self.env["account.tax.group"].create(
+                {
+                    "name": "IVA0 group",
+                    "country_id": self.pt_country.id,
+                    "l10n_pt_tax_region": "PT",
+                }
+            )
+        tax = self.AccountTax.with_context(chart_template_load=reason is False).create(
             {
-                "name": "IVA0",
+                "name": f"IVA0 {reason or 'Without reason'}",
                 "type_tax_use": "sale",
                 "amount_type": "percent",
                 "amount": 0.0,
+                "l10n_pt_tax_exemption_reason": reason,
+                "country_id": self.pt_country.id,
+                "tax_group_id": tax_group.id,
             }
         )
         tax.invoicexpress_id = "12345"
         product = self.ProductProduct.create(
-            {"name": name, "list_price": "10.0", "is_storable": True}
+            {
+                "name": name,
+                "list_price": "10.0",
+                "is_storable": True,
+                "invoice_policy": "order",
+            }
         )
         product.write({"taxes_id": [(6, 0, [tax.id])]})
         return product, tax
@@ -111,8 +129,8 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         self.assertTrue(journal, "No sales journal for the test company")
         return journal
 
-    def _create_sale_order(self, product, tax, reason=None):
-        sale_order = self.env["sale.order"].create(
+    def _create_sale_order(self, product, tax):
+        return self.env["sale.order"].create(
             {
                 "partner_id": self.partnerA.id,
                 "journal_id": self._sale_journal().id,
@@ -131,83 +149,102 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
                 ],
             }
         )
-        if reason:
-            sale_order.l10npt_vat_exempt_reason = reason
-        return sale_order
 
-    def _create_picking(self, product, quantity=1):
+    def _create_picking(self, product, quantity=1, extra_product=None):
         """Create and prepare a picking with the given product."""
-        self.env["stock.quant"]._update_available_quantity(
-            product, self.warehouse.lot_stock_id, quantity
-        )
+        products = (product, extra_product) if extra_product else (product,)
+        for item in products:
+            self.env["stock.quant"]._update_available_quantity(
+                item, self.warehouse.lot_stock_id, quantity
+            )
         picking_form = Form(self.StockPicking)
         picking_form.partner_id = self.partnerA
         picking_form.picking_type_id = self.warehouse.out_type_id
         picking_form.scheduled_date = fields.Datetime.now() + timedelta(days=1)
-        with picking_form.move_ids.new() as move:
-            move.product_id = product
-            move.product_uom_qty = quantity
+        for item in products:
+            with picking_form.move_ids.new() as move:
+                move.product_id = item
+                move.product_uom_qty = quantity
         picking = picking_form.save()
         picking.action_confirm()
         picking.action_assign()
         picking.move_line_ids.filtered(
-            lambda ml: ml.product_id == product
+            lambda ml: ml.product_id in products
         ).quantity = float(quantity)
         return picking
 
     @patch("requests.request")
-    def test_110_picking_prepare_invoicexpress_vals_tax_exemption(self, mock_request):
-        """A transport guide with exempt lines sends tax_exemption."""
+    def test_110_transport_uses_tax_exemption_reason(self, mock_request):
+        """A standalone transport guide sends the reason configured on its tax."""
         mock_request.side_effect = mock_request_side_effect
-        product, _tax = self._create_exempt_product()
-        reason = self._get_exempt_reason("M01")
+        product, _tax = self._create_exempt_product(reason="M07")
         picking = self._create_picking(product)
-        picking.l10npt_vat_exempt_reason = reason
 
-        vals = picking._prepare_invoicexpress_vals()
-        self.assertIn("tax_exemption", vals[picking.l10n_pt_doc_type])
-        self.assertEqual(vals[picking.l10n_pt_doc_type]["tax_exemption"], "M01")
+        picking.button_validate()
 
-    def test_120_sale_order_vat_exempt_reason_from_journal(self):
-        """Sale order inherits VAT exempt reason from its sales journal."""
-        reason = self._get_exempt_reason("M01")
-        journal = self._sale_journal()
-        journal.l10npt_vat_exempt_reason = reason
-        product, tax = self._create_exempt_product()
+        self.assertEqual(self._transport_payload(mock_request)["tax_exemption"], "M07")
 
-        sale_order = self._create_sale_order(product, tax)
-        self.assertTrue(sale_order.l10npt_has_tax_exempt_lines)
-        self.assertEqual(sale_order.l10npt_vat_exempt_reason, reason)
+    @patch("requests.request")
+    def test_120_transport_rejects_conflicting_exemption_reasons(self, mock_request):
+        """Items with different exemption codes must ship on separate guides."""
+        mock_request.side_effect = mock_request_side_effect
+        first, _tax = self._create_exempt_product(reason="M01")
+        second, _tax = self._create_exempt_product(reason="M07")
+        picking = self._create_picking(first, extra_product=second)
 
-    def test_130_delivery_vat_exempt_reason_from_sale_order(self):
-        """Delivery inherits VAT exempt reason from the related sale order."""
-        reason = self._get_exempt_reason("M01")
-        product, tax = self._create_exempt_product()
+        with self.assertRaisesRegex(UserError, "Split this transport document"):
+            picking.button_validate()
+        mock_request.assert_not_called()
 
-        sale_order = self._create_sale_order(product, tax, reason=reason)
+    @patch("requests.request")
+    def test_130_delivery_uses_sale_line_tax(self, mock_request):
+        """A delivery uses the tax chosen on the sale line, not the product tax."""
+        mock_request.side_effect = mock_request_side_effect
+        product, _tax = self._create_exempt_product(reason="M01")
+        _other_product, sale_tax = self._create_exempt_product(reason="M07")
+        self.env["stock.quant"]._update_available_quantity(
+            product, self.warehouse.lot_stock_id, 1
+        )
+        sale_order = self._create_sale_order(product, sale_tax)
         sale_order.action_confirm()
-
         self.assertEqual(len(sale_order.picking_ids), 1, "A delivery should be created")
         delivery = sale_order.picking_ids
-        delivery.move_ids.quantity = 1.0
-        self.assertTrue(delivery.l10npt_has_tax_exempt_lines)
-        self.assertEqual(delivery.l10npt_vat_exempt_reason, reason)
+        delivery.action_assign()
+        delivery.move_line_ids.quantity = 1.0
+
+        delivery.button_validate()
+
+        self.assertEqual(self._transport_payload(mock_request)["tax_exemption"], "M07")
 
     @patch("requests.request")
     def test_140_delivery_tax_exemption_missing_raises(self, mock_request):
-        """A delivery with exempt lines requires a VAT exemption reason."""
+        """A zero-rate chart tax without an exemption code blocks the guide."""
         mock_request.side_effect = mock_request_side_effect
-        product, _tax = self._create_exempt_product()
+        product, _tax = self._create_exempt_product(reason=False)
         picking = self._create_picking(product)
 
-        with self.assertRaises(UserError):
+        with self.assertRaisesRegex(UserError, "Set a VAT exemption reason"):
             picking.button_validate()
+        mock_request.assert_not_called()
 
-    def test_150_invoice_inherits_sale_order_vat_exempt_reason(self):
-        """Invoices created from a sale order keep its VAT exemption reason."""
-        reason = self._get_exempt_reason("M01")
-        product, tax = self._create_exempt_product()
+    def test_150_invoice_keeps_sale_line_tax_exemption(self):
+        """An invoice from a sale uses the exemption configured on its line tax."""
+        product, tax = self._create_exempt_product(reason="M07")
+        sale_order = self._create_sale_order(product, tax)
+        sale_order.action_confirm()
 
-        sale_order = self._create_sale_order(product, tax, reason=reason)
-        invoice_vals = sale_order._prepare_invoice()
-        self.assertEqual(invoice_vals["l10npt_vat_exempt_reason"], reason.id)
+        self.env["sale.advance.payment.inv"].with_context(
+            active_ids=sale_order.ids
+        ).create({}).create_invoices()
+
+        invoice = sale_order.invoice_ids
+        self.assertEqual(len(invoice), 1)
+        self.assertEqual(invoice.invoicexpress_tax_exemption, "M07")
+
+    def _transport_payload(self, mock_request):
+        call = next(
+            call
+            for call in mock_request.call_args_list
+            if call.args[0] == "POST" and call.args[1].endswith("/transports.json")
+        )
+        return json.loads(call.kwargs["data"])["transport"]
