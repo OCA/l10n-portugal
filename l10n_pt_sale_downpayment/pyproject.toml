@@ -1,0 +1,14 @@
+[build-system]
+requires = ["whool"]
+build-backend = "whool.buildapi"
+[project]
+name = "odoo-addons-oca-l10n-portugal"
+version = "20.0.20261210.0"
+dependencies = [
+    "odoo-addon-l10n_pt_sale_downpayment==20.0.*",
+]
+classifiers=[
+    "Programming Language :: Python",
+    "Framework :: Odoo",
+    "Framework :: Odoo :: 20.0",
+]
