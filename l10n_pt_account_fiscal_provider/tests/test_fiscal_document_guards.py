@@ -372,7 +372,8 @@ class TestFiscalDocumentSourceGuards(common.TransactionCase):
             [("type", "=", "sale")], limit=1
         )
         bank_journal = self.env["account.journal"].search(
-            [("type", "=", "bank")], limit=1
+            [("type", "=", "bank"), ("company_id", "=", sale_journal.company_id.id)],
+            limit=1,
         )
         other_journal = self.env["account.journal"].search(
             [("type", "not in", ("sale", "bank"))], limit=1

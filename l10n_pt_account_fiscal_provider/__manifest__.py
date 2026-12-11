@@ -23,6 +23,7 @@
         "views/report_invoice.xml",
         "wizard/account_payment_register_view.xml",
         "wizard/l10n_pt_move_cancel_views.xml",
+        "wizard/l10n_pt_payment_cancel_views.xml",
     ],
     "installable": True,
 }

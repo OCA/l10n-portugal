@@ -225,6 +225,83 @@ class L10nPtFiscalProviderMixin(models.AbstractModel):
             }
         )
 
+    def _l10n_pt_check_document_issued(self):
+        """Raise when no legal document was issued for this record yet."""
+        self.ensure_one()
+        if not self.l10n_pt_doc_id:
+            raise exceptions.UserError(
+                self.env._(
+                    "The legal document has not been issued. "
+                    "Issue it before printing or sending it."
+                )
+            )
+
+    def _l10n_pt_fetch_document_pdf(self, remote_id=None):
+        """Download the document's provider PDF bytes.
+
+        Provider resolution failures surface as a clean not-installed
+        error, provider UserErrors (e.g. the PDF still generating)
+        propagate unchanged, and unexpected exceptions or non-PDF
+        payloads surface as the retryable unavailable error — never a
+        500. ``remote_id`` overrides the document pointer for sources
+        carrying several legal documents.
+        """
+        self.ensure_one()
+        provider = self._l10n_pt_provider()
+        if provider is None:
+            raise exceptions.UserError(
+                self.env._(
+                    "The legal document provider %(code)s is not installed. "
+                    "Reinstall it to retrieve the PDF.",
+                    code=self.l10n_pt_doc_provider_id.code or "?",
+                )
+            )
+        try:
+            content = provider._get_fiscal_document_pdf(self, remote_id=remote_id)
+        except exceptions.UserError:
+            raise
+        except Exception:
+            # Provider bugs or unexpected payloads must surface as a
+            # clean "unavailable" error, not a 500.
+            _logger.exception(
+                "Legal document PDF fetch failed for %s", self.display_name
+            )
+            content = None
+        if not isinstance(content, bytes) or not content.startswith(b"%PDF-"):
+            raise exceptions.UserError(
+                self.env._("The legal document PDF is unavailable. Try again later.")
+            )
+        return content
+
+    def _l10n_pt_create_pdf_attachment(self, name, content, res_field=False):
+        """Store provider PDF bytes as an attachment on this record."""
+        self.ensure_one()
+        return self.env["ir.attachment"].create(
+            {
+                "name": name,
+                "res_model": self._name,
+                "res_id": self.id,
+                "res_field": res_field,
+                "mimetype": "application/pdf",
+                "raw": content,
+            }
+        )
+
+    def _l10n_pt_set_main_attachment(self, attachment):
+        """Pin the certified PDF as the record's main attachment.
+
+        Field-backed attachments (``res_field`` set) are hidden from
+        plain attachment searches, so the chatter preview only shows
+        the PDF when it is explicitly registered as the main one;
+        otherwise it stays invisible until the web client happens to
+        auto-heal it on some later form load.
+        """
+        if (
+            hasattr(self, "_message_set_main_attachment_id")
+            and self.message_main_attachment_id != attachment
+        ):
+            self._message_set_main_attachment_id(attachment, force=True)
+
     def _l10n_pt_refresh_fiscal_document_pdf(self):
         """Re-download the provider PDF after a remote state change.
 
@@ -233,13 +310,17 @@ class L10nPtFiscalProviderMixin(models.AbstractModel):
         as a new attachment so the issued-version PDF stays untouched
         and prints and the registry never serve the pre-annulment
         version. Best-effort: a fetch failure only logs — the remote
-        transition already succeeded.
+        transition already succeeded — except provider UserErrors
+        (e.g. the annulled PDF still generating), which warn the user
+        without rolling back the cancel.
         """
         self.ensure_one()
         try:
             with self.env.cr.savepoint():
                 provider = self._l10n_pt_provider()
                 if provider is None or not self.l10n_pt_doc_id:
+                    return
+                if not provider._fetch_pdf_on_cancel(self):
                     return
                 document = (
                     self.env["l10n_pt.fiscal.document"]
@@ -263,20 +344,32 @@ class L10nPtFiscalProviderMixin(models.AbstractModel):
                 # invoice_pdf_report_file) are hidden from attachment
                 # searches and would leave the chatter preview showing
                 # the pre-annulment copy.
-                attachment = self.env["ir.attachment"].create(
-                    {
-                        "name": "%s.pdf" % (document.name or self.display_name),
-                        "res_model": self._name,
-                        "res_id": self.id,
-                        "mimetype": "application/pdf",
-                        "raw": content,
-                    }
+                attachment = self._l10n_pt_create_pdf_attachment(
+                    "%s.pdf" % (document.name or self.display_name), content
                 )
                 document.pdf_attachment_id = attachment
                 # The form preview shows the record's main attachment;
                 # point it at the annulled copy.
-                if hasattr(self, "_message_set_main_attachment_id"):
-                    self._message_set_main_attachment_id(attachment, force=True)
+                self._l10n_pt_set_main_attachment(attachment)
+        except exceptions.UserError as error:
+            # The annulment already succeeded remotely and locally;
+            # raising here would roll the cancel back. Warn the user
+            # instead — the annulled PDF is still generating and is
+            # fetched on demand by Print/Download.
+            self.env.user.partner_id._bus_send(
+                "account_notification",
+                {
+                    "type": "warning",
+                    "title": self.env._("Legal document PDF pending"),
+                    "message": str(error),
+                    "action_button": {
+                        "name": self.env._("Open"),
+                        "action_name": self.display_name,
+                        "model": self._name,
+                        "res_ids": self.ids,
+                    },
+                },
+            )
         except Exception as error:  # noqa: BLE001 - best-effort refresh
             _logger.info(
                 "Provider PDF refresh failed for %s: %s",

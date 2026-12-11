@@ -172,13 +172,41 @@ class L10nPtFiscalProvider(models.Model):
             ]
         ).action_cancel()
 
-    def _get_fiscal_document_pdf(self, document):
+    def _get_fiscal_document_pdf(self, document, remote_id=None):
         """Return the legal document's PDF bytes, or None if unavailable.
 
         Optional — providers without a PDF endpoint leave it out;
         no reference document is then stored on the record.
+        ``remote_id`` overrides the document pointer: sources carrying
+        several legal documents (multi-receipt payments) fetch each one
+        by its own provider identifier.
         """
         return
+
+    def _get_draft_document_pdf(self, document):
+        """Return PDF bytes previewing the draft document, or None.
+
+        Optional — providers with server-side draft support override
+        this to create/update the remote draft and render its preview.
+        Bytes are served as the print result; None falls back to the
+        native draft render, and UserErrors (e.g. the preview is still
+        generating) propagate so the user retries instead of getting
+        the wrong render.
+        """
+        return
+
+    def _fetch_pdf_on_post_invoice(self, document):
+        """Return True to download and store the issued document's PDF
+        right after posting the invoice; False defers retrieval to the
+        Print action, keeping provider round-trips out of posting."""
+        return True
+
+    def _fetch_pdf_on_cancel(self, document):
+        """Return True to re-download the annulled document's PDF right
+        after cancelling; False defers retrieval to the Print action.
+        Providers that regenerate the annulled PDF asynchronously only
+        fail the immediate attempt, so they opt out."""
+        return True
 
     def _check_document_before_issue(self, document):
         """Validate ``document`` while it is still a draft, before posting.

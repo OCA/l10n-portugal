@@ -107,16 +107,83 @@ class AccountMove(models.Model):
 
     def action_print_pdf(self):
         # Issued documents print the stored provider PDF; when it cannot
-        # be fetched the report renders a marked uncertified copy.
+        # be fetched the report renders a marked uncertified copy. A
+        # cancelled document never prints a substitute: the annulled PDF
+        # may still be generating, so the error must reach the user.
         if self._l10n_pt_uses_provider_pdf():
             try:
                 self._l10n_pt_ensure_document_pdf()
             except exceptions.UserError:
+                if self.state == "cancel":
+                    raise
                 _logger.info(
                     "Provider PDF unavailable for %s; printing uncertified copy",
                     self.name,
                 )
+        elif self.state == "draft" and (action := self._l10n_pt_draft_preview_action()):
+            # Drafts of provider documents print the provider-rendered
+            # preview when the adapter supports server-side drafts;
+            # anything unsupported or broken falls back to the native
+            # draft render.
+            return action
         return super().action_print_pdf()
+
+    def _l10n_pt_draft_preview_action(self):
+        """Download action for the provider-rendered draft preview.
+
+        Only a single draft with a resolvable provider qualifies;
+        provider UserErrors (e.g. the preview is still generating)
+        propagate so the user retries, while unexpected failures fall
+        back to the native render.
+        """
+        if len(self) != 1:
+            return None
+        provider = self._l10n_pt_provider()
+        if provider is None:
+            return None
+        try:
+            content = provider._get_draft_document_pdf(self)
+        except exceptions.UserError:
+            raise
+        except Exception:
+            _logger.info(
+                "Draft preview failed for %s; printing native copy",
+                self.display_name,
+                exc_info=True,
+            )
+            return None
+        if not content:
+            return None
+        name = "draft-preview.pdf"
+        attachment = self.env["ir.attachment"].search(
+            [
+                ("res_model", "=", self._name),
+                ("res_id", "=", self.id),
+                ("name", "=", name),
+            ],
+            limit=1,
+        )
+        if attachment:
+            attachment.raw = content
+        else:
+            attachment = self._l10n_pt_create_pdf_attachment(name, content)
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{attachment.id}?download=true",
+            "target": "self",
+        }
+
+    def action_l10n_pt_print_pdf(self):
+        # Core hides Print on cancelled moves; provider documents keep
+        # it so the annulled PDF downloads on demand. A missing PDF
+        # raises instead of rendering an uncertified substitute.
+        self.ensure_one()
+        attachment = self._l10n_pt_ensure_document_pdf()
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{attachment.id}?download=true",
+            "target": "self",
+        }
 
     def _l10n_pt_uses_provider_pdf(self):
         self.ensure_one()
@@ -166,13 +233,7 @@ class AccountMove(models.Model):
         on demand; every other consumer only reads what is stored.
         """
         self.ensure_one()
-        if not self.l10n_pt_doc_id:
-            raise exceptions.UserError(
-                self.env._(
-                    "The legal document has not been issued. "
-                    "Issue it before printing or sending it."
-                )
-            )
+        self._l10n_pt_check_document_issued()
         if attachment := self.invoice_pdf_report_id:
             return attachment
         if attachment := self._l10n_pt_report_pdf_attachment():
@@ -186,68 +247,63 @@ class AccountMove(models.Model):
 
     def _l10n_pt_ensure_document_pdf(self):
         self.ensure_one()
-        if not self.l10n_pt_doc_id:
-            raise exceptions.UserError(
-                self.env._(
-                    "The legal document has not been issued. "
-                    "Issue it before printing or sending it."
-                )
-            )
+        self._l10n_pt_check_document_issued()
         if attachment := self.invoice_pdf_report_id:
+            self._l10n_pt_set_main_attachment(attachment)
             return attachment
         if attachment := self._l10n_pt_report_pdf_attachment():
             # Annulled documents keep their refreshed PDF on the
             # fiscal document registry row instead of the field slot.
+            self._l10n_pt_set_main_attachment(attachment)
             return attachment
-        provider = self._l10n_pt_provider()
-        if provider is None and self.l10n_pt_doc_provider_id:
-            raise exceptions.UserError(
-                self.env._(
-                    "The legal document provider %(code)s is not installed. "
-                    "Reinstall it to retrieve the PDF.",
-                    code=self.l10n_pt_doc_provider_id.code,
-                )
+        content = self._l10n_pt_fetch_document_pdf()
+        name = "%s.pdf" % (self.l10n_pt_doc_number or self.l10n_pt_doc_id)
+        if self.state == "cancel":
+            # Mirror _l10n_pt_refresh_fiscal_document_pdf: the annulled
+            # copy is a plain attachment on the registry row — never
+            # the detached field slot — so the chatter preview keeps
+            # showing it.
+            attachment = self._l10n_pt_create_pdf_attachment(name, content)
+            document = (
+                self.env["l10n_pt.fiscal.document"]
+                .sudo()
+                ._documents_for_refs([f"{self._name},{self.id}"])
+                .sorted("id")[-1:]
             )
-        try:
-            content = (
-                provider._get_fiscal_document_pdf(self)
-                if provider is not None
-                else None
-            )
-        except exceptions.UserError:
-            raise
-        except Exception:
-            # Provider bugs or unexpected payloads must surface as a clean
-            # "unavailable" error, not a 500.
-            _logger.exception(
-                "Legal document PDF fetch failed for %s", self.display_name
-            )
-            content = None
-        if not isinstance(content, bytes) or not content.startswith(b"%PDF-"):
-            raise exceptions.UserError(
-                self.env._("The legal document PDF is unavailable. Try again later.")
-            )
-        attachment = self.env["ir.attachment"].create(
-            {
-                "name": "%s.pdf" % (self.l10n_pt_doc_number or self.l10n_pt_doc_id),
-                "res_model": self._name,
-                "res_id": self.id,
-                "res_field": "invoice_pdf_report_file",
-                "mimetype": "application/pdf",
-                "raw": content,
-            }
+            if document:
+                document.pdf_attachment_id = attachment
+            self._l10n_pt_set_main_attachment(attachment)
+            return attachment
+        attachment = self._l10n_pt_create_pdf_attachment(
+            name, content, res_field="invoice_pdf_report_file"
         )
         self.invalidate_recordset(["invoice_pdf_report_id", "invoice_pdf_report_file"])
+        self._l10n_pt_set_main_attachment(attachment)
         return attachment
 
     def _get_invoice_legal_documents(self, filetype, allow_fallback=False):
         if filetype == "pdf" and self._l10n_pt_uses_provider_pdf():
+            if self.state == "cancel":
+                # The issued-version PDF was detached on cancel; fetch
+                # the annulled copy on demand and serve it directly.
+                attachment = self._l10n_pt_ensure_document_pdf()
+                return [
+                    {
+                        "filename": attachment.name,
+                        "filetype": attachment.mimetype,
+                        "content": attachment.raw,
+                    }
+                ]
             self._l10n_pt_stored_document_pdf()
         return super()._get_invoice_legal_documents(
             filetype, allow_fallback=allow_fallback
         )
 
     def _get_invoice_legal_documents_all(self, allow_fallback=False):
+        if self.state == "cancel" and self._l10n_pt_uses_provider_pdf():
+            return self._get_invoice_legal_documents(
+                "pdf", allow_fallback=allow_fallback
+            )
         if self._l10n_pt_uses_provider_pdf():
             self._l10n_pt_stored_document_pdf()
         return super()._get_invoice_legal_documents_all(allow_fallback=allow_fallback)
@@ -561,6 +617,9 @@ class AccountMove(models.Model):
 
     def _l10n_pt_sync_document_pdf(self):
         self.ensure_one()
+        provider = self._l10n_pt_provider()
+        if provider is not None and not provider._fetch_pdf_on_post_invoice(self):
+            return
         try:
             with self.env.cr.savepoint():
                 self._l10n_pt_ensure_document_pdf()

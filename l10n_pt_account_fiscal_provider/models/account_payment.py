@@ -2,10 +2,13 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
 import logging
+import os
 from typing import ClassVar
 
-from odoo import api, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import format_date
+from odoo.tools.pdf import merge_pdf
 
 _logger = logging.getLogger(__name__)
 
@@ -122,6 +125,104 @@ class AccountPayment(models.Model):
                 )
         return super().action_print_receipt()
 
+    def action_l10n_pt_cancel(self):
+        # Issued receipts annul remotely with a user-provided reason;
+        # the wizard collects it and forwards it through the context.
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.env._("Cancel"),
+            "res_model": "l10n_pt.payment.cancel",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_payment_ids": [Command.set(self.ids)]},
+        }
+
+    def action_l10n_pt_print_pdf(self):
+        """Download the receipt PDF: every valid receipt fiscal document
+        of the payment, merged into a single PDF when there are several."""
+        self.ensure_one()
+        attachment = self._l10n_pt_ensure_receipts_pdf()
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{attachment.id}?download=true",
+            "target": "self",
+        }
+
+    def _l10n_pt_ensure_receipts_pdf(self):
+        """Return the receipt print attachment, fetching provider PDFs.
+
+        A payment settling several invoices carries one receipt per
+        invoice; the valid registry rows each get their provider PDF
+        cached and the print merges them into a single attachment,
+        pinned as the record's main attachment for the form preview.
+        Fully voided payments print the annulled copies instead.
+        """
+        self.ensure_one()
+        rows = (
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            .search(
+                [
+                    ("related_ref", "=", f"{self._name},{self.id}"),
+                    ("document_kind", "=", "receipt"),
+                    ("state", "in", ("done", "cancel")),
+                ]
+            )
+        )
+        valid = rows.filtered(lambda doc: doc.state == "done")
+        rows = valid or rows
+        if not rows:
+            # Registry rows are written best-effort; a payment without
+            # them falls back to the single document pointer.
+            return self._l10n_pt_ensure_document_pdf()
+        attachments = [self._l10n_pt_ensure_row_pdf(row) for row in rows]
+        if len(attachments) == 1:
+            attachment = attachments[0]
+        else:
+            content = merge_pdf([item.raw for item in attachments])
+            attachment = self._l10n_pt_cached_pdf_attachment(
+                f"{self.name}-receipts.pdf"
+            )
+            if attachment:
+                if attachment.raw != content:
+                    attachment.raw = content
+            else:
+                attachment = self._l10n_pt_create_pdf_attachment(
+                    f"{self.name}-receipts.pdf", content
+                )
+        # The form preview shows the record's main attachment; pin the
+        # receipt printout so it is visible without a manual download.
+        self._l10n_pt_set_main_attachment(attachment)
+        return attachment
+
+    def _l10n_pt_ensure_row_pdf(self, fiscal_document):
+        """Return one receipt registry row's cached PDF, fetching it."""
+        self.ensure_one()
+        if fiscal_document.pdf_attachment_id:
+            return fiscal_document.pdf_attachment_id
+        name = f"{fiscal_document.name or fiscal_document.remote_id}.pdf"
+        attachment = self._l10n_pt_cached_pdf_attachment(name)
+        if not attachment:
+            content = self._l10n_pt_fetch_document_pdf(
+                remote_id=fiscal_document.remote_id
+            )
+            attachment = self._l10n_pt_create_pdf_attachment(name, content)
+        fiscal_document.pdf_attachment_id = attachment
+        return attachment
+
+    def _l10n_pt_cached_pdf_attachment(self, name):
+        """A previously stored PDF attachment on this payment, by name."""
+        self.ensure_one()
+        return self.env["ir.attachment"].search(
+            [
+                ("res_model", "=", self._name),
+                ("res_id", "=", self.id),
+                ("name", "=", name),
+            ],
+            limit=1,
+        )
+
     def _l10n_pt_fiscal_journal(self):
         """Journal providing the fiscal configuration for this payment.
 
@@ -214,54 +315,21 @@ class AccountPayment(models.Model):
         it, so Print and registry consumers share the same bytes.
         """
         self.ensure_one()
-        if not self.l10n_pt_doc_id:
-            raise UserError(
-                self.env._(
-                    "The legal document has not been issued. "
-                    "Issue it before printing or sending it."
-                )
-            )
+        self._l10n_pt_check_document_issued()
         fiscal_document = self._l10n_pt_latest_fiscal_document()
         if fiscal_document and fiscal_document.pdf_attachment_id:
             return fiscal_document.pdf_attachment_id
         # A registry row may be missing (its write is best-effort), so
         # also reuse a previously stored attachment instead of stacking
         # a new PDF on every print.
-        attachment = self.env["ir.attachment"].search(
-            [
-                ("res_model", "=", self._name),
-                ("res_id", "=", self.id),
-                ("name", "=", f"{self.l10n_pt_doc_number or self.l10n_pt_doc_id}.pdf"),
-            ],
-            limit=1,
-        )
+        name = "%s.pdf" % (self.l10n_pt_doc_number or self.l10n_pt_doc_id)
+        attachment = self._l10n_pt_cached_pdf_attachment(name)
         if attachment:
             if fiscal_document and not fiscal_document.pdf_attachment_id:
                 fiscal_document.sudo().write({"pdf_attachment_id": attachment.id})
             return attachment
-        provider = self._l10n_pt_provider()
-        if provider is None:
-            raise UserError(
-                self.env._(
-                    "The legal document provider %(code)s is not installed. "
-                    "Reinstall it to retrieve the PDF.",
-                    code=self.l10n_pt_doc_provider_id.code,
-                )
-            )
-        content = provider._get_fiscal_document_pdf(self)
-        if not isinstance(content, bytes) or not content.startswith(b"%PDF-"):
-            raise UserError(
-                self.env._("The legal document PDF is unavailable. Try again later.")
-            )
-        attachment = self.env["ir.attachment"].create(
-            {
-                "name": "%s.pdf" % (self.l10n_pt_doc_number or self.l10n_pt_doc_id),
-                "res_model": self._name,
-                "res_id": self.id,
-                "mimetype": "application/pdf",
-                "raw": content,
-            }
-        )
+        content = self._l10n_pt_fetch_document_pdf()
+        attachment = self._l10n_pt_create_pdf_attachment(name, content)
         if fiscal_document:
             fiscal_document.sudo().write({"pdf_attachment_id": attachment.id})
         return attachment
@@ -290,4 +358,48 @@ class AccountPayment(models.Model):
         for payment, provider in providers:
             provider._cancel_fiscal_document(payment)
             payment._l10n_pt_store_cancel_audit()
+            payment._l10n_pt_detach_receipt_pdfs()
             payment._l10n_pt_refresh_fiscal_document_pdf()
+
+    def _l10n_pt_detach_receipt_pdfs(self):
+        """Detach the pre-annulment receipt PDFs cached before voiding.
+
+        Voiding makes the provider regenerate the receipt, so the copy
+        cached by an earlier Print is stale and must never be served
+        again. Mirroring core's invoice detach, the file is kept for
+        the audit trail under a "(detached by ...)" name — the rename
+        also keeps the name-based cache lookup from rediscovering it —
+        and the registry row link is cleared, so the next Print fetches
+        the annulled version.
+        """
+        self.ensure_one()
+        rows = (
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            .search(
+                [
+                    ("related_ref", "=", f"{self._name},{self.id}"),
+                    ("document_kind", "=", "receipt"),
+                    ("pdf_attachment_id", "!=", False),
+                ]
+            )
+        )
+        attachments = rows.mapped("pdf_attachment_id")
+        rows.write({"pdf_attachment_id": False})
+        if not rows:
+            # Registry rows are written best-effort; without them the
+            # cached original is only found by name — detach it too.
+            attachments = self._l10n_pt_cached_pdf_attachment(
+                f"{self.l10n_pt_doc_number or self.l10n_pt_doc_id}.pdf"
+            )
+        today = format_date(self.env, fields.Date.context_today(self))
+        for attachment in attachments:
+            attachment_name, attachment_extension = os.path.splitext(attachment.name)
+            attachment.name = self.env._(
+                "%(attachment_name)s (detached by %(user)s on "
+                "%(date)s)%(attachment_extension)s",
+                attachment_name=attachment_name,
+                attachment_extension=attachment_extension,
+                user=self.env.user.name,
+                date=today,
+            )

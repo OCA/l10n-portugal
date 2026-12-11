@@ -49,7 +49,18 @@ proforma.
   mistaken for the fiscal document. Issuance that already completed is
   not rolled back; Send & Print logs the error on the invoice chatter
   and skips it instead of failing the batch.
-- Draft moves and moves without a provider keep standard Odoo behavior.
+- Moves without a provider keep standard Odoo behavior.
+- Draft moves of provider documents print the provider-rendered
+  preview when the adapter implements the optional
+  `_get_draft_document_pdf` hook: the print action downloads the
+  returned bytes instead of the native draft report. The hook
+  receives bytes-or-None semantics — None or an unexpected failure
+  falls back to the native render, while a UserError (the preview is
+  still generating) propagates so the user retries rather than
+  printing the wrong document. The preview is stored in a single
+  reused `draft-preview.pdf` attachment overwritten on each print.
+  Draft previews create no fiscal document registry rows: the
+  registry stays the audit trail of issued documents.
 
 ### Where the stored PDF lives (core mechanism)
 
@@ -203,6 +214,9 @@ resolves.
 - After a confirmed annulment the stored provider PDF is re-downloaded
   (`_l10n_pt_refresh_fiscal_document_pdf`, best-effort) so the certified
   copy shows the cancelled state instead of the pre-annulment render.
+  Providers that regenerate the annulled PDF asynchronously — the
+  immediate fetch can only fail — opt out through the
+  `_fetch_pdf_on_cancel` hook and leave retrieval to the Print action.
 
 ### Provider boundary
 

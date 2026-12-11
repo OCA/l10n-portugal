@@ -35,6 +35,11 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
             self.assertEqual(report_type, "pdf")
             invoice.invalidate_recordset()
             self.assertEqual(bytes(invoice.invoice_pdf_report_id.raw), pdf)
+            # The certified PDF is pinned as the main attachment, so the
+            # chatter preview shows it instead of staying invisible.
+            self.assertEqual(
+                invoice.message_main_attachment_id, invoice.invoice_pdf_report_id
+            )
             # Printing again reuses the stored official document.
             content, _ = report._render_qweb_pdf(
                 "account.account_invoices", invoice.ids

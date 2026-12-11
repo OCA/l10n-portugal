@@ -5,3 +5,4 @@ access_l10n_pt_fiscal_series_user,l10n_pt.fiscal.series user,l10n_pt.fiscal.seri
 access_l10n_pt_fiscal_series_system,l10n_pt.fiscal.series system,l10n_pt.fiscal.series,base.group_system,crud,
 access_l10n_pt_fiscal_series_company,l10n_pt.fiscal.series company,l10n_pt.fiscal.series,,crud,"[('company_id', 'in', company_ids)]"
 access_l10n_pt_move_cancel_user,l10n_pt.move.cancel user,l10n_pt.move.cancel,base.group_user,crud,
+access_l10n_pt_payment_cancel_user,l10n_pt.payment.cancel user,l10n_pt.payment.cancel,base.group_user,crud,

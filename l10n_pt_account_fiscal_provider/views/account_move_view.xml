@@ -17,6 +17,16 @@
                     invisible="state != 'posted' or not l10n_pt_doc_id"
                     data-hotkey="x"
                 />
+                <!-- Core Print requires state 'posted'; annulled provider
+                     documents keep a plain Print that downloads the
+                     cancelled PDF (fetched on demand when needed). -->
+                <button
+                    name="action_l10n_pt_print_pdf"
+                    type="object"
+                    string="Print"
+                    groups="account.group_account_invoice"
+                    invisible="state != 'cancel' or not l10n_pt_doc_id or move_type in ('entry', 'in_invoice', 'in_refund', 'in_receipt')"
+                />
             </xpath>
             <xpath expr="//div[@name='journal_div']" position="after">
                 <field name="l10n_pt_doc_series_enabled" invisible="1" />
