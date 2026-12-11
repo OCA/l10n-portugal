@@ -19,9 +19,14 @@ derived from the invoice lines' taxes instead.
 
 ### Payload
 
-- PT InvoiceXpress invoices and credit notes use the actual invoice
-  product lines; section, subsection and note lines never enter the
-  payload.
+- PT InvoiceXpress invoices use the actual invoice product lines
+  plus section, subsection and note lines, which the API has no
+  native type for: each non-empty text line is issued as a dedicated
+  zero-price item (quantity 1, price 0) carrying the text in
+  `description` (200-char cap) under the shared item name "Text",
+  with the tax mirrored from the first product line — mirroring the
+  FaturaCerto adapter. Credit and debit notes (NC/ND) carry product
+  lines only.
 - InvoiceXpress accepts one tax per item and one exemption reason per
   document. When the product lines carry zero-rate taxes that all
   share a single distinct exemption M-code, that code is sent once as
@@ -131,7 +136,10 @@ derived from the invoice lines' taxes instead.
 
 ### Document PDF
 
-- Printing or sending an issued invoice asks InvoiceXpress for the
+- Issuance never downloads the PDF: the adapter declines the
+  framework's post-invoice sync (`_fetch_pdf_on_post_invoice`), so posting adds
+  no `api/pdf` round-trips.
+- Printing an issued invoice asks InvoiceXpress for the
   certified PDF through `GET api/pdf/<document id>.json`, then downloads
   the signed URL in `output.pdfUrl`. A `202` (still generating), a
   missing or malformed payload, or an unverifiable URL surfaces the
@@ -144,6 +152,61 @@ derived from the invoice lines' taxes instead.
   starting with `%PDF-` is accepted.
 - The first successful download is stored as the invoice's reference
   document; later prints reuse it without further provider requests.
+
+### Draft previews
+
+- Printing a draft invoice intercepts the standard Print action and
+  serves the InvoiceXpress draft render (watermarked "ORIGINAL
+  RASCUNHO", no fiscal sequence consumed) instead of the native
+  report. The invoice is mirrored remotely as a draft: the first
+  print creates it, later prints refresh it in place with a PUT —
+  InvoiceXpress replaces the item list wholesale on update, so the
+  full payload is resent and the remote draft always mirrors the
+  current content.
+- The remote draft id is tracked on `invoicexpress_draft_id` —
+  deliberately not `l10n_pt_doc_id`, which means *issued* and drives
+  the fiscal guards. Posting finalizes the draft in place
+  (PUT-refresh, then `change-state` `finalized`): no second document
+  is created, and the sequence/registry flow is unchanged. A draft
+  deleted on the backend falls back to a fresh creation both at
+  preview and at issuance time.
+- Cancelling or deleting the Odoo draft deletes the remote draft
+  through `change-state` `state: "deleted"` (the API has no DELETE);
+  best-effort — a provider outage never blocks the local cancel or
+  delete.
+- Draft PDF generation is asynchronous like issuance, so the print
+  retries the fetch briefly inside the action; a still-generating
+  preview after the retries surfaces the retryable "try again"
+  error, and unexpected failures fall back to the native draft
+  report.
+- Draft previews create no fiscal document registry rows: drafts
+  are not numbered, are disposable, and the registry stays the audit
+  trail of issued documents only.
+
+### Transport failures
+
+- Any request that never reaches a response — timeout, DNS, connection
+  reset — surfaces as a retryable "Could not connect" user error
+  instead of escaping as an internal server error. A repost is safe:
+  the deterministic `proprietary_uid` keeps a retried issuance from
+  minting a duplicate remote document.
+
+### Document cancellation
+
+- Cancelling an issued document calls `change-state.json` with
+  `state: "canceled"` and a `message` reason — the cancel wizard's
+  reason via context, or the generic "Anulado no Odoo" fallback;
+  reasons over 50 characters are rejected before the provider call.
+- A document already cancelled remotely counts as voided, so a
+  retried batch cancel stays idempotent. Documents settled through
+  the API cannot be cancelled (InvoiceXpress only allows that
+  transition for invoice receipts); the provider error blocks the
+  local cancel.
+- Cancelling never re-downloads the PDF: annulment regenerates it
+  asynchronously and the immediate fetch can only answer 202, so
+  the adapter declines the framework's post-cancel refresh
+  (`_fetch_pdf_on_cancel`) and the annulled copy is retrieved by
+  Print on demand.
 
 ## Roadmap
 

@@ -395,17 +395,18 @@ triggered by posting.</p>
 </li>
 <li><a class="reference internal" href="#usage" id="toc-entry-6">Usage</a><ul>
 <li><a class="reference internal" href="#issue-an-invoice" id="toc-entry-7">Issue an invoice</a></li>
-<li><a class="reference internal" href="#print-or-backfill-a-certified-pdf" id="toc-entry-8">Print or backfill a certified PDF</a></li>
-<li><a class="reference internal" href="#send-an-invoice" id="toc-entry-9">Send an invoice</a></li>
-<li><a class="reference internal" href="#credit-notes-and-reporting" id="toc-entry-10">Credit notes and reporting</a></li>
-<li><a class="reference internal" href="#live-api-test" id="toc-entry-11">Live API test</a></li>
+<li><a class="reference internal" href="#preview-a-draft-invoice" id="toc-entry-8">Preview a draft invoice</a></li>
+<li><a class="reference internal" href="#print-or-backfill-a-certified-pdf" id="toc-entry-9">Print or backfill a certified PDF</a></li>
+<li><a class="reference internal" href="#send-an-invoice" id="toc-entry-10">Send an invoice</a></li>
+<li><a class="reference internal" href="#credit-notes-and-reporting" id="toc-entry-11">Credit notes and reporting</a></li>
+<li><a class="reference internal" href="#live-api-test" id="toc-entry-12">Live API test</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#bug-tracker" id="toc-entry-12">Bug Tracker</a></li>
-<li><a class="reference internal" href="#credits" id="toc-entry-13">Credits</a><ul>
-<li><a class="reference internal" href="#authors" id="toc-entry-14">Authors</a></li>
-<li><a class="reference internal" href="#contributors" id="toc-entry-15">Contributors</a></li>
-<li><a class="reference internal" href="#maintainers" id="toc-entry-16">Maintainers</a></li>
+<li><a class="reference internal" href="#bug-tracker" id="toc-entry-13">Bug Tracker</a></li>
+<li><a class="reference internal" href="#credits" id="toc-entry-14">Credits</a><ul>
+<li><a class="reference internal" href="#authors" id="toc-entry-15">Authors</a></li>
+<li><a class="reference internal" href="#contributors" id="toc-entry-16">Contributors</a></li>
+<li><a class="reference internal" href="#maintainers" id="toc-entry-17">Maintainers</a></li>
 </ul>
 </li>
 </ul>
@@ -480,11 +481,11 @@ configured for InvoiceXpress.</li>
 exemption reason configured on the tax itself, and all zero-rated
 lines on the invoice must share a single exemption code — split
 invoices that mix different exemption reasons.</li>
-<li>Confirm the invoice. Odoo posts it, InvoiceXpress issues and numbers
-the legal document, and its number is used on the invoice.</li>
-<li>Odoo then tries to fetch the certified PDF. If InvoiceXpress is still
-generating it, printing again later simply retries — do not repost
-the invoice.</li>
+<li>Confirm the invoice. Odoo posts it and InvoiceXpress issues and
+numbers the legal document; its number is used on the invoice.</li>
+<li>The certified PDF is not downloaded at this point — printing the
+invoice fetches it on demand. If InvoiceXpress is still generating
+it, printing again later simply retries — do not repost the invoice.</li>
 </ol>
 <p>InvoiceXpress does not accept negative unit prices or quantities. Use a
 percentage discount on the affected line instead of a negative discount
@@ -494,8 +495,20 @@ Document</strong> and the computed VAT exemption under <strong>InvoiceXpress</st
 <strong>Fiscal Documents</strong> smart button lists the registry entries and keeps
 the provider-side preview link when one was stored.</p>
 </div>
+<div class="section" id="preview-a-draft-invoice">
+<h3><a class="toc-backref" href="#toc-entry-8">Preview a draft invoice</a></h3>
+<p>Printing a draft invoice on an InvoiceXpress journal downloads the
+InvoiceXpress-rendered draft PDF instead of the Odoo layout, so you see
+the actual certified layout — watermarked “ORIGINAL RASCUNHO” — before
+posting. The first print creates the draft remotely; editing the invoice
+and printing again refreshes it in place. If the preview is still
+generating, retry in a moment.</p>
+<p>Posting finalizes that same remote draft — no duplicate document is
+created. Cancelling or deleting the draft invoice deletes the remote
+draft as well, so previews never pile up in the InvoiceXpress backend.</p>
+</div>
 <div class="section" id="print-or-backfill-a-certified-pdf">
-<h3><a class="toc-backref" href="#toc-entry-8">Print or backfill a certified PDF</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-9">Print or backfill a certified PDF</a></h3>
 <p>To backfill a PDF, open a posted InvoiceXpress invoice migrated from
 before Odoo 20 and choose <strong>Print</strong>. The invoice needs its original
 InvoiceXpress document ID, and its journal must still point to the
@@ -507,13 +520,13 @@ backfill action. If the PDF is unavailable, retry later or check the
 company’s InvoiceXpress credentials.</p>
 </div>
 <div class="section" id="send-an-invoice">
-<h3><a class="toc-backref" href="#toc-entry-9">Send an invoice</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-10">Send an invoice</a></h3>
 <p>Use the standard Odoo <strong>Send &amp; Print</strong> action: it mails the certified
 InvoiceXpress PDF stored on the invoice. Posting never sends email
 automatically.</p>
 </div>
 <div class="section" id="credit-notes-and-reporting">
-<h3><a class="toc-backref" href="#toc-entry-10">Credit notes and reporting</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-11">Credit notes and reporting</a></h3>
 <p>Credit notes linked to an InvoiceXpress invoice carry the original
 document reference automatically. For a standalone credit note against
 an invoice issued outside InvoiceXpress, fill <strong>Reference</strong> with the
@@ -527,7 +540,7 @@ original document reference.</p>
 InvoiceXpress.</p>
 </div>
 <div class="section" id="live-api-test">
-<h3><a class="toc-backref" href="#toc-entry-11">Live API test</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-12">Live API test</a></h3>
 <p><tt class="docutils literal">TestInvoiceXpressLive</tt> is an opt-in smoke test that performs a real,
 read-only <tt class="docutils literal">GET taxes.json</tt> request against InvoiceXpress. It carries
 the <tt class="docutils literal"><span class="pre">-standard</span></tt> tag, so the ordinary test suite never runs it, and it
@@ -550,7 +563,7 @@ odoo-bin -d &lt;test-database&gt; -u l10n_pt_account_invoicexpress \
 </div>
 </div>
 <div class="section" id="bug-tracker">
-<h2><a class="toc-backref" href="#toc-entry-12">Bug Tracker</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-13">Bug Tracker</a></h2>
 <p>Bugs are tracked on <a class="reference external" href="https://github.com/OCA/l10n-portugal/issues">GitHub Issues</a>.
 In case of trouble, please check there if your issue has already been reported.
 If you spotted it first, help us to smash it by providing a detailed and welcomed
@@ -558,22 +571,22 @@ If you spotted it first, help us to smash it by providing a detailed and welcome
 <p>Do not contact contributors directly about support or help with technical issues.</p>
 </div>
 <div class="section" id="credits">
-<h2><a class="toc-backref" href="#toc-entry-13">Credits</a></h2>
+<h2><a class="toc-backref" href="#toc-entry-14">Credits</a></h2>
 <div class="section" id="authors">
-<h3><a class="toc-backref" href="#toc-entry-14">Authors</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-15">Authors</a></h3>
 <ul class="simple">
 <li>Open Source Integrators</li>
 </ul>
 </div>
 <div class="section" id="contributors">
-<h3><a class="toc-backref" href="#toc-entry-15">Contributors</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-16">Contributors</a></h3>
 <ul class="simple">
 <li>Daniel Reis &lt;<a class="reference external" href="mailto:dreis&#64;opensourceintegrators.com">dreis&#64;opensourceintegrators.com</a>&gt;, <a class="reference external" href="https://www.opensourceintegrators.eu">Open Source
 Integrators</a></li>
 </ul>
 </div>
 <div class="section" id="maintainers">
-<h3><a class="toc-backref" href="#toc-entry-16">Maintainers</a></h3>
+<h3><a class="toc-backref" href="#toc-entry-17">Maintainers</a></h3>
 <p>This module is maintained by the OCA.</p>
 <a class="reference external image-reference" href="https://odoo-community.org">
 <img alt="Odoo Community Association" src="https://odoo-community.org/logo.png" />

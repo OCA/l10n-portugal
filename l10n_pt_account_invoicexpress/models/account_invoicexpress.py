@@ -6,6 +6,7 @@ import json
 import logging
 import pprint
 import re
+import time
 from urllib.parse import urlsplit
 
 import requests
@@ -159,14 +160,29 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
             verb,
             pprint.pformat(payload, indent=1),
         )
-        response = requests.request(
-            verb,
-            request_url,
-            params=request_params,
-            data=request_data,
-            headers=request_headers,
-            timeout=15,
-        )
+        try:
+            response = requests.request(
+                verb,
+                request_url,
+                params=request_params,
+                data=request_data,
+                headers=request_headers,
+                timeout=15,
+            )
+        except requests.RequestException as error:
+            # Transport failures (timeout, DNS, connection reset) carry
+            # no HTTP status, so raise_errors cannot apply: they always
+            # surface as a retryable user error instead of escaping as
+            # a raw 500. A repost is safe — the deterministic
+            # proprietary_uid keeps a retried issuance from minting a
+            # duplicate remote document.
+            raise exceptions.UserError(
+                self.env._(
+                    "Could not connect to InvoiceXpress: %(error)s\n"
+                    "Check the connection and try again.",
+                    error=error,
+                )
+            ) from error
         try:
             response_data = (
                 pprint.pformat(response.json(), indent=1)
@@ -186,17 +202,23 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         if self.code != "invoicexpress":
             return super()._is_available(journal)
         company = journal.company_id.sudo()
-        return bool(
-            journal._name == "account.journal"
-            and journal.country_code == "PT"
-            and company.invoicexpress_api_key
-            and company.invoicexpress_account_name
-            and JOURNAL_DOC_TYPES.get(journal.invoicexpress_doc_type)
-        )
+        if journal._name != "account.journal" or journal.country_code != "PT":
+            return False
+        if not (company.invoicexpress_api_key and company.invoicexpress_account_name):
+            return False
+        # Sale journals need the document type pick; bank journals only
+        # issue payment receipts, which carry no such configuration.
+        if journal.type == "bank":
+            return True
+        return bool(JOURNAL_DOC_TYPES.get(journal.invoicexpress_doc_type))
 
     def _get_document_type(self, document):
         if self.code != "invoicexpress":
             return super()._get_document_type(document)
+        if document._name == "account.payment":
+            # Receipts (RG) liquidate money received; outbound payments
+            # carry no fiscal document.
+            return "RG" if document.payment_type == "inbound" else False
         if document._name != "account.move":
             return False
         if document.move_type == "out_refund":
@@ -234,11 +256,39 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         if document.l10n_pt_doc_type == "ND":
             document._prepare_invoicexpress_debit_reference(document.debit_origin_id)
 
+    def _get_draft_document_pdf(self, document):
+        if self.code != "invoicexpress":
+            return super()._get_draft_document_pdf(document)
+        document.ensure_one()
+        if (
+            document._name != "account.move"
+            or document.state != "draft"
+            or document.l10n_pt_doc_provider_id != self
+            or document.l10n_pt_doc_id
+        ):
+            return None
+        doctype = INVOICEXPRESS_DOC_TYPES.get(document.l10n_pt_doc_type)
+        if not doctype:
+            return None
+        remote_id = self._sync_remote_draft(document, doctype)
+        # The draft PDF renders asynchronously, so the first preview
+        # after a create or update almost always answers 202 — retry
+        # briefly inside the print action instead of failing it.
+        for attempt in range(4):
+            try:
+                return self._get_fiscal_document_pdf(document, remote_id=remote_id)
+            except exceptions.UserError:
+                if attempt == 3:
+                    raise
+                time.sleep(2)
+
     def _create_fiscal_document(self, document):
         if self.code != "invoicexpress":
             return super()._create_fiscal_document(document)
         document.ensure_one()
         document.check_access("write")
+        if document._name == "account.payment":
+            return self._create_receipt(document)
         if document._name != "account.move":
             return
         if document.l10n_pt_doc_provider_id != self:
@@ -268,19 +318,48 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
                 )
             )
         payload = document._prepare_invoicexpress_vals()
-        response = self._call(
-            document.journal_id, f"{doctype}s.json", "POST", payload=payload
-        ).json()
-        values = response.get(doctype)
-        remote_id = values and values.get("id")
-        if not remote_id:
-            raise exceptions.UserError(
-                self.env._(
-                    "Something went wrong: the InvoiceXpress response "
-                    "is missing the document id."
-                )
+        # A previewed document already exists remotely as a draft: the
+        # issuance finalizes it in place, refreshing the content first —
+        # anything edited after the last preview must reach the certified
+        # document. A draft deleted on the backend falls through to a
+        # fresh creation.
+        draft_id = document.invoicexpress_draft_id
+        permalink = None
+        remote_id = None
+        if draft_id:
+            response = self._call(
+                document.journal_id,
+                f"{doctype}s/{draft_id}.json",
+                "PUT",
+                payload=payload,
+                raise_errors=False,
             )
-        permalink = values.get("permalink")
+            if response.status_code == 200:
+                remote_id = draft_id
+                values = response.json().get(doctype) or {}
+                permalink = values.get("permalink")
+            elif response.status_code != 404:
+                raise exceptions.UserError(
+                    self.env._(
+                        "InvoiceXpress error %(code)s updating the draft: %(error)s",
+                        code=response.status_code,
+                        error=response.text,
+                    )
+                )
+        if not remote_id:
+            response = self._call(
+                document.journal_id, f"{doctype}s.json", "POST", payload=payload
+            ).json()
+            values = response.get(doctype)
+            remote_id = values and values.get("id")
+            if not remote_id:
+                raise exceptions.UserError(
+                    self.env._(
+                        "Something went wrong: the InvoiceXpress response "
+                        "is missing the document id."
+                    )
+                )
+            permalink = values.get("permalink")
         response1 = self._call(
             document.journal_id,
             f"{doctype}s/{remote_id}/change-state.json",
@@ -299,19 +378,12 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
             )
         prefix = DOC_TYPE_PREFIXES.get(doc_type)
         doc_number = f"{prefix} {seqnum}" if prefix else seqnum
+        document.invoicexpress_draft_id = False
         document._l10n_pt_store_document(
             remote_id, doc_number, extra={"invoicexpress_remote_doc_type": doctype}
         )
         self._register_fiscal_document(
             document, doc_type, remote_id, doc_number, permalink, payload
-        )
-        document.message_post(
-            body=self.env._(
-                "InvoiceXpress record has been created for this document:"
-                "<ul><li>Id: %(doc_id)s</li><li>Number: %(number)s</li></ul>",
-                doc_id=remote_id,
-                number=doc_number,
-            )
         )
         if document.payment_reference == document.name:
             document.payment_reference = doc_number
@@ -334,19 +406,6 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
             "referencia_externa": payload.get("proprietary_uid"),
         }
         try:
-            # Reuse the move's cached PDF attachment — the registry
-            # links it instead of duplicating the bytes.
-            attachment = document._l10n_pt_ensure_document_pdf()
-        except Exception:
-            _logger.info(
-                "InvoiceXpress document %s PDF unavailable",
-                remote_id,
-                exc_info=True,
-            )
-            attachment = None
-        if attachment:
-            vals["pdf_attachment_id"] = attachment.id
-        try:
             self.env["l10n_pt.fiscal.document"].sudo()._register_document(
                 vals, source=document
             )
@@ -359,22 +418,45 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
                 remote_id,
             )
 
-    def _get_fiscal_document_pdf(self, document):
+    def _fetch_pdf_on_post_invoice(self, document):
+        if self.code != "invoicexpress":
+            return super()._fetch_pdf_on_post_invoice(document)
+        # The api/pdf endpoint is only hit on demand (Print); posting
+        # must not add provider round-trips to issuance.
+        return False
+
+    def _fetch_pdf_on_cancel(self, document):
+        if self.code != "invoicexpress":
+            return super()._fetch_pdf_on_cancel(document)
+        # Annulment regenerates the PDF asynchronously: the immediate
+        # fetch always answers 202, so it is only attempted on demand
+        # (Print), when the copy has had time to render.
+        return False
+
+    def _get_fiscal_document_pdf(self, document, remote_id=None):
         if self.code != "invoicexpress":
             return super()._get_fiscal_document_pdf(document)
         document.ensure_one()
         document.check_access("read")
-        if document.l10n_pt_doc_provider_id != self or not document.l10n_pt_doc_id:
+        remote_id = remote_id or document.l10n_pt_doc_id
+        if document.l10n_pt_doc_provider_id != self or not remote_id:
             return
         try:
             response = self._call(
                 document.journal_id,
-                f"api/pdf/{document.l10n_pt_doc_id}.json",
+                f"api/pdf/{remote_id}.json",
                 "GET",
                 raise_errors=False,
             )
         except requests.exceptions.JSONDecodeError:
             return
+        if response.status_code == 202:
+            raise exceptions.UserError(
+                self.env._(
+                    "The InvoiceXpress PDF is still being generated. "
+                    "Try again in a moment."
+                )
+            )
         if response.status_code != 200:
             return
         try:
@@ -407,6 +489,231 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         if pdf.status_code == 200 and pdf.content.startswith(b"%PDF-"):
             return pdf.content
 
+    # -- Receipts (RG) -------------------------------------------------------
+
+    def _sync_remote_draft(self, move, doctype):
+        """Create or refresh the remote draft mirroring the move content.
+
+        Returns the remote draft id. A draft deleted on the backend is
+        recreated transparently.
+        """
+        payload = move._prepare_invoicexpress_vals()
+        draft_id = move.invoicexpress_draft_id
+        if draft_id:
+            response = self._call(
+                move.journal_id,
+                f"{doctype}s/{draft_id}.json",
+                "PUT",
+                payload=payload,
+                raise_errors=False,
+            )
+            if response.status_code == 200:
+                return draft_id
+            if response.status_code != 404:
+                raise exceptions.UserError(
+                    self.env._(
+                        "InvoiceXpress error %(code)s updating the draft: %(error)s",
+                        code=response.status_code,
+                        error=response.text,
+                    )
+                )
+        response = self._call(
+            move.journal_id, f"{doctype}s.json", "POST", payload=payload
+        )
+        values = response.json().get(doctype) or {}
+        remote_id = values.get("id")
+        if not remote_id:
+            raise exceptions.UserError(
+                self.env._(
+                    "Something went wrong: the InvoiceXpress response "
+                    "is missing the document id."
+                )
+            )
+        move.invoicexpress_draft_id = str(remote_id)
+        return move.invoicexpress_draft_id
+
+    def _delete_remote_draft(self, move):
+        """Best-effort deletion of the remote draft mirroring the move.
+
+        The draft preview is a disposable artifact — a provider outage
+        must never block the local cancel or delete, so failures only
+        log. The InvoiceXpress API has no DELETE for documents, but
+        drafts accept a ``deleted`` state transition.
+        """
+        move.ensure_one()
+        draft_id = move.invoicexpress_draft_id
+        if not draft_id:
+            return
+        try:
+            doctype = INVOICEXPRESS_DOC_TYPES.get(move.l10n_pt_doc_type)
+            if doctype:
+                response = self._call(
+                    move.journal_id,
+                    f"{doctype}s/{draft_id}/change-state.json",
+                    "PUT",
+                    payload={"invoice": {"state": "deleted"}},
+                    raise_errors=False,
+                )
+                if response.status_code != 200:
+                    _logger.warning(
+                        "InvoiceXpress draft %s deletion answered %s",
+                        draft_id,
+                        response.status_code,
+                    )
+        except Exception:
+            _logger.warning(
+                "Failed deleting InvoiceXpress draft %s", draft_id, exc_info=True
+            )
+        move.invoicexpress_draft_id = False
+
+    def _create_receipt(self, payment):
+        """Issue the RG receipts liquidating the payment's invoices.
+
+        InvoiceXpress receipts are per-document: each one is created by
+        registering a (partial) payment on the liquidated invoice
+        through ``POST /documents/{id}/partial_payments.json``. A
+        payment settling several invoices therefore issues one receipt
+        per invoice; the payment's document pointer ends on the last
+        one and the fiscal registry carries the full list.
+        """
+        payment.ensure_one()
+        if payment.l10n_pt_doc_id:
+            return
+        lines = payment._l10n_pt_receipt_lines()
+        if not lines:
+            # ``action_post`` reaches here before any reconciliation
+            # exists; the receipt is issued later by the partial
+            # reconcile hook once the settled documents are known.
+            return
+        journal = payment._l10n_pt_fiscal_journal()
+        if not self._is_available(journal):
+            raise exceptions.UserError(
+                self.env._(
+                    "InvoiceXpress is not configured for journal %(journal)s: "
+                    "set the account name and API key on the company.",
+                    journal=journal.display_name,
+                )
+            )
+        for index, move in enumerate(sorted(lines, key=lambda m: (m.date, m.id))):
+            amount = lines[move]
+            remote_id, doc_number, permalink = self._send_receipt(
+                journal, payment, move, amount
+            )
+            payment._l10n_pt_store_document(
+                remote_id, doc_number, additional=bool(index)
+            )
+            self._register_receipt_document(
+                payment, remote_id, doc_number, permalink, amount
+            )
+
+    def _send_receipt(self, journal, payment, move, amount):
+        """Register the (partial) payment on one invoice and return the
+        created receipt's id, number and permalink."""
+        partial_payment = {
+            "amount": amount,
+            "payment_date": payment.date.strftime("%d/%m/%Y"),
+            "payment_mechanism": self._receipt_mechanism(payment),
+        }
+        if payment.memo or payment.payment_reference:
+            partial_payment["note"] = payment.memo or payment.payment_reference
+        response = self._call(
+            journal,
+            f"documents/{move.l10n_pt_doc_id}/partial_payments.json",
+            "POST",
+            payload={"partial_payment": partial_payment},
+        ).json()
+        values = response.get("receipt") or {}
+        remote_id = values.get("id")
+        seqnum = values.get("inverted_sequence_number")
+        if not remote_id or not seqnum:
+            raise exceptions.UserError(
+                self.env._(
+                    "Something went wrong: the InvoiceXpress response "
+                    "is missing the receipt identifier or sequence number."
+                )
+            )
+        return remote_id, f"RG {seqnum}", values.get("permalink")
+
+    def _cancel_receipt(self, payment):
+        """Void the payment's receipts through ``PUT /receipts/{id}/change-state``.
+
+        A payment settling several invoices carries one receipt per
+        invoice; the fiscal registry rows are the list to annul. Rows
+        are written best-effort at issuance, so a payment without them
+        falls back to the single document pointer.
+        """
+        payment.ensure_one()
+        # Idempotent: the cancel cascade can void twice (the state write
+        # and its recompute both pass through the payment write hook);
+        # the audit timestamp is the local record of the first annulment.
+        if not payment.l10n_pt_doc_id or payment.l10n_pt_doc_cancelled_date:
+            return
+        reason = (
+            self.env.context.get("l10n_pt_doc_cancel_reason") or "Anulado no Odoo"
+        ).strip()
+        rows = (
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            .search(
+                [
+                    ("related_ref", "=", f"{payment._name},{payment.id}"),
+                    ("document_kind", "=", "receipt"),
+                    ("state", "=", "done"),
+                ]
+            )
+        )
+        if rows:
+            for row in rows:
+                self._void_remote_receipt(payment, row.remote_id, reason)
+            rows.action_cancel()
+        else:
+            self._void_remote_receipt(payment, payment.l10n_pt_doc_id, reason)
+            self._cancel_fiscal_document_record(payment)
+
+    def _void_remote_receipt(self, payment, remote_id, reason):
+        self._call(
+            payment.journal_id,
+            f"receipts/{remote_id}/change-state.json",
+            "PUT",
+            payload={"receipt": {"state": "canceled", "message": reason}},
+            raise_errors=True,
+        )
+
+    @staticmethod
+    def _receipt_mechanism(payment):
+        """Map the Odoo payment method to the SAF-T payment mechanism."""
+        code = payment.payment_method_line_id.payment_method_id.code
+        if code in ("check_printing", "pdc"):
+            return "CH"
+        return "NU" if payment.journal_id.type == "cash" else "TB"
+
+    def _register_receipt_document(self, payment, remote_id, number, permalink, amount):
+        """Store the issued receipt in the fiscal registry."""
+        vals = {
+            "provider": self.code,
+            "company_id": payment.company_id.id,
+            "doc_type": "RG",
+            "document_kind": "receipt",
+            "remote_id": str(remote_id),
+            "name": number or False,
+            "date": payment.date,
+            "currency_id": payment.currency_id.id,
+            "amount_total": amount,
+            "preview_url": permalink or False,
+        }
+        try:
+            self.env["l10n_pt.fiscal.document"].sudo()._register_document(
+                vals, source=payment
+            )
+        except Exception:
+            # The remote receipt is already issued; a registry failure
+            # must not roll the reconciliation back and wedge every retry.
+            _logger.exception(
+                "InvoiceXpress receipt %s could not be registered "
+                "in the fiscal registry",
+                remote_id,
+            )
+
     # -- InvoiceXpress extras -------------------------------------------------
 
     def _settle_document(self, document):
@@ -438,3 +745,52 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         document.message_post(
             body=self.env._("InvoiceXpress record has been modified to Paid.")
         )
+
+    def _cancel_fiscal_document(self, document):
+        """Void the provider document ("anular")."""
+        self.ensure_one()
+        if self.code != "invoicexpress":
+            return super()._cancel_fiscal_document(document)
+        document.ensure_one()
+        document.check_access("write")
+        if document._name == "account.payment":
+            return self._cancel_receipt(document)
+        if document._name != "account.move":
+            return
+        doctype = document.invoicexpress_remote_doc_type or INVOICEXPRESS_DOC_TYPES.get(
+            document.l10n_pt_doc_type
+        )
+        if not doctype or not document.l10n_pt_doc_id:
+            return
+        # Idempotent: a document already cancelled remotely counts as
+        # voided, so a retried batch cancel does not fail on it.
+        detail = self._call(
+            document.journal_id,
+            f"{doctype}s/{document.l10n_pt_doc_id}.json",
+            "GET",
+        ).json()
+        values = detail.get(doctype)
+        if isinstance(values, dict) and values.get("status") == "canceled":
+            self._cancel_fiscal_document_record(document)
+            return
+        # The API requires a cancellation reason; the cancel wizard
+        # supplies it via context, other callers get the generic fallback.
+        reason = (
+            self.env.context.get("l10n_pt_doc_cancel_reason") or "Anulado no Odoo"
+        ).strip()
+        if len(reason) > 50:
+            raise exceptions.UserError(
+                self.env._(
+                    "The cancellation reason is longer than 50 characters; "
+                    "shorten it before cancelling %(doc)s.",
+                    doc=document.display_name,
+                )
+            )
+        self._call(
+            document.journal_id,
+            f"{doctype}s/{document.l10n_pt_doc_id}/change-state.json",
+            "PUT",
+            payload={"invoice": {"state": "canceled", "message": reason}},
+            raise_errors=True,
+        )
+        self._cancel_fiscal_document_record(document)

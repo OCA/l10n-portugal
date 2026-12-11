@@ -59,7 +59,7 @@ class TestInvoiceXpressPdf(AccountTestInvoicingCommon):
         ):
             mock_request.side_effect = [pending, ready]
             # The provider is still generating the document.
-            with self.assertRaises(UserError):
+            with self.assertRaisesRegex(UserError, "still being generated"):
                 invoice._l10n_pt_ensure_document_pdf()
             mock_get.assert_not_called()
             # Once ready, the signed URL is downloaded and becomes the

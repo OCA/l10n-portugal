@@ -489,14 +489,6 @@ msgstr ""
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
-msgid ""
-"InvoiceXpress record has been created for this document:<ul><li>Id: "
-"%(doc_id)s</li><li>Number: %(number)s</li></ul>"
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#. odoo-python
-#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
 msgid "InvoiceXpress record has been modified to Paid."
 msgstr ""
 
@@ -684,3 +676,32 @@ msgid ""
 "The original document must have been issued by the same InvoiceXpress "
 "account."
 msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_id
+msgid "InvoiceXpress Draft ID"
+msgstr "ID de rascunho InvoiceXpress"
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_id
+msgid ""
+"Remote draft document mirrored for print previews; finalized in place at "
+"issuance or deleted remotely when the invoice is cancelled or deleted."
+msgstr ""
+"Documento remoto em rascunho espelhado para pré-visualizações de "
+"impressão; finalizado no mesmo documento na emissão ou eliminado "
+"remotamente quando a fatura é cancelada ou eliminada."
+
+#. module: l10n_pt_account_invoicexpress
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "InvoiceXpress error %(code)s updating the draft: %(error)s"
+msgstr "Erro InvoiceXpress %(code)s ao atualizar o rascunho: %(error)s"
+
+#. module: l10n_pt_account_invoicexpress
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"Could not connect to InvoiceXpress: %(error)s\n"
+"Check the connection and try again."
+msgstr ""
+"Não foi possível ligar ao InvoiceXpress: %(error)s\n"
+"Verifique a ligação e tente novamente."
