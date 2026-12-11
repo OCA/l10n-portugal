@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_account_journal_form" model="ir.ui.view">
+        <field name="name">account.journal.form.l10n_pt_account_fiscal_provider</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='bank_account']" position="after">
+                <page
+                    name="l10n_pt_fiscal_documents"
+                    string="Portugal Fiscal Documents"
+                    invisible="country_code != 'PT' or type not in ('sale', 'bank')"
+                >
+                    <group>
+                        <field
+                            name="l10n_pt_doc_provider_id"
+                            invisible="type not in ('sale', 'bank')"
+                            options="{'no_create': True, 'no_open': True}"
+                        />
+                        <field name="l10n_pt_doc_enabled" invisible="1" />
+                        <field
+                            name="l10n_pt_doc_series_invoice_id"
+                            invisible="type != 'sale' or not l10n_pt_doc_provider_id"
+                            options="{'no_create': True, 'no_open': True}"
+                        />
+                        <field
+                            name="l10n_pt_doc_series_credit_note_id"
+                            invisible="type != 'sale' or not l10n_pt_doc_provider_id"
+                            options="{'no_create': True, 'no_open': True}"
+                        />
+                        <field
+                            name="l10n_pt_doc_series_debit_note_id"
+                            invisible="type != 'sale' or not l10n_pt_doc_provider_id"
+                            options="{'no_create': True, 'no_open': True}"
+                        />
+                        <field
+                            name="l10n_pt_doc_series_receipt_id"
+                            invisible="type not in ('sale', 'bank') or not l10n_pt_doc_provider_id"
+                            options="{'no_create': True, 'no_open': True}"
+                        />
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
