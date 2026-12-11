@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_l10n_pt_advance_payment_confirm_user,l10n.pt.advance.payment.confirm user,l10n.pt.advance.payment.confirm,base.group_user,crud,

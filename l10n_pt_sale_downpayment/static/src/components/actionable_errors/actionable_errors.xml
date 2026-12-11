@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates>
+    <t
+        t-name="l10n_pt_sale_downpayment.ActionableErrors"
+        t-inherit="account.ActionableErrors"
+        t-inherit-mode="extension"
+    >
+        <xpath expr="//a[hasclass('fw-bold')]" position="after">
+            <a
+                t-if="error_value.action2 or error_value.action_call2"
+                class="btn btn-sm btn-outline-dark ms-2"
+                href="#"
+                t-on-click.prevent="() => this.handleOnClick2(error_value)"
+            >
+                <span t-out="error_value.action2_text" />
+            </a>
+        </xpath>
+    </t>
+</templates>

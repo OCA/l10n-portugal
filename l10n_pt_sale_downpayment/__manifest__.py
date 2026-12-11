@@ -12,7 +12,15 @@
     "maintainers": ["dreispt"],
     "development_status": "Beta",
     "depends": ["sale"],
-    "data": [],
+    "data": [
+        "security/ir.access.csv",
+        "wizard/l10n_pt_advance_payment_confirm_views.xml",
+    ],
+    "assets": {
+        "web.assets_backend": [
+            "l10n_pt_sale_downpayment/static/src/components/actionable_errors/*",
+        ],
+    },
     "auto_install": False,
     "installable": True,
 }

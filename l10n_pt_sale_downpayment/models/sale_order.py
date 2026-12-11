@@ -9,19 +9,11 @@ class SaleOrder(models.Model):
 
     def _create_invoices(self, final=False, grouped=False):
         moves = super()._create_invoices(final=final, grouped=grouped)
-        moves_downp = moves.filtered(lambda x: x.line_ids.filtered("is_downpayment"))
-        for move_dp in moves_downp:
-            revert_dp = move_dp.copy()
-            move_lines_to_unlink = move_dp.invoice_line_ids.filtered(
-                lambda x: x.is_downpayment and x.price_subtotal < 0
+        moves_downp = moves.filtered(
+            lambda move: move.invoice_line_ids.filtered(
+                lambda line: line.is_downpayment and line.price_subtotal < 0
             )
-            move_lines_to_unlink.unlink()
-            revert_lines_to_unlink = revert_dp.invoice_line_ids.filtered(
-                lambda x: not (x.is_downpayment and x.price_subtotal < 0)
-            )
-            revert_lines_to_unlink.unlink()
-            # Keep link with Sale Order
-            so_lines = move_dp.invoice_line_ids.sale_line_ids
-            for line in revert_dp.invoice_line_ids:
-                line.sale_line_ids |= so_lines
+        )
+        for move in moves_downp:
+            move._create_downpayment_credit_notes()
         return moves
