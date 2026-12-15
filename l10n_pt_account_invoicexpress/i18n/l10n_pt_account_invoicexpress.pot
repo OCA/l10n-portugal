@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 08:42+0000\n"
-"PO-Revision-Date: 2026-12-09 08:42+0000\n"
+"POT-Creation-Date: 2026-12-15 15:55+0000\n"
+"PO-Revision-Date: 2026-12-15 15:55+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -136,11 +136,11 @@ msgid ""
 "   exemption reason configured on the tax itself, and all zero-rated\n"
 "   lines on the invoice must share a single exemption code — split\n"
 "   invoices that mix different exemption reasons.\n"
-"3. Confirm the invoice. Odoo posts it, InvoiceXpress issues and numbers\n"
-"   the legal document, and its number is used on the invoice.\n"
-"4. Odoo then tries to fetch the certified PDF. If InvoiceXpress is still\n"
-"   generating it, printing again later simply retries — do not repost\n"
-"   the invoice.\n"
+"3. Confirm the invoice. Odoo posts it and InvoiceXpress issues and\n"
+"   numbers the legal document; its number is used on the invoice.\n"
+"4. The certified PDF is not downloaded at this point — printing the\n"
+"   invoice fetches it on demand. If InvoiceXpress is still generating\n"
+"   it, printing again later simply retries — do not repost the invoice.\n"
 "\n"
 "InvoiceXpress does not accept negative unit prices or quantities. Use a\n"
 "percentage discount on the affected line instead of a negative discount\n"
@@ -150,6 +150,20 @@ msgid ""
 "Document** and the computed VAT exemption under **InvoiceXpress**. The\n"
 "**Fiscal Documents** smart button lists the registry entries and keeps\n"
 "the provider-side preview link when one was stored.\n"
+"\n"
+"Preview a draft invoice\n"
+"-----------------------\n"
+"\n"
+"Printing a draft invoice on an InvoiceXpress journal downloads the\n"
+"InvoiceXpress-rendered draft PDF instead of the Odoo layout, so you see\n"
+"the actual certified layout — watermarked \"ORIGINAL RASCUNHO\" — before\n"
+"posting. The first print creates the draft remotely; editing the invoice\n"
+"and printing again refreshes it in place. If the preview is still\n"
+"generating, retry in a moment.\n"
+"\n"
+"Posting finalizes that same remote draft — no duplicate document is\n"
+"created. Cancelling or deleting the draft invoice deletes the remote\n"
+"draft as well, so previews never pile up in the InvoiceXpress backend.\n"
 "\n"
 "Print or backfill a certified PDF\n"
 "---------------------------------\n"
@@ -316,6 +330,14 @@ msgid "Could not connect to InvoiceXpress."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"Could not connect to InvoiceXpress: %(error)s\n"
+"Check the connection and try again."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
 #: model:ir.model,name:l10n_pt_account_invoicexpress.model_res_country
 msgid "Country"
 msgstr ""
@@ -414,6 +436,12 @@ msgid "InvoiceXpress Code"
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_draft_id
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_id
+msgid "InvoiceXpress Draft ID"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_tax__invoicexpress_id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_partner__invoicexpress_id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_users__invoicexpress_id
@@ -467,6 +495,14 @@ msgstr ""
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid ""
+"InvoiceXpress connection successful; the company VAT number matches the "
+"account."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
 msgid "InvoiceXpress connection test"
 msgstr ""
 
@@ -476,6 +512,20 @@ msgstr ""
 msgid ""
 "InvoiceXpress does not accept a negative unit price or quantity on line "
 "%(line)s."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "InvoiceXpress error %(code)s updating the draft: %(error)s"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"InvoiceXpress is not configured for journal %(journal)s: set the account "
+"name and API key on the company."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
@@ -592,6 +642,14 @@ msgid ""
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_draft_id
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_id
+msgid ""
+"Remote draft document mirrored for print previews; finalized in place at "
+"issuance or deleted remotely when the invoice is cancelled or deleted."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_journal__invoicexpress_doc_type
 msgid ""
 "Select the type of legal invoice document to be created by InvoiceXpress."
@@ -640,6 +698,14 @@ msgid ""
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"Something went wrong: the InvoiceXpress response is missing the receipt "
+"identifier or sequence number."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
 #: model:ir.model,name:l10n_pt_account_invoicexpress.model_account_tax
 msgid "Tax"
 msgstr ""
@@ -651,10 +717,33 @@ msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "The InvoiceXpress PDF is still being generated. Try again in a moment."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
 msgid ""
 "The InvoiceXpress provider is not registered; reinstall the module or "
 "contact your administrator."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The cancellation reason is longer than 50 characters; shorten it before "
+"cancelling %(doc)s."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid ""
+"The connection works, but the company VAT %(odoo_vat)s does not match the "
+"InvoiceXpress account VAT %(remote_vat)s: documents would be certified under"
+" the wrong company."
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
@@ -675,41 +764,4 @@ msgstr ""
 msgid ""
 "The original document must have been issued by the same InvoiceXpress "
 "account."
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_id
-msgid "InvoiceXpress Draft ID"
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_id
-msgid ""
-"Remote draft document mirrored for print previews; finalized in place at "
-"issuance or deleted remotely when the invoice is cancelled or deleted."
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
-msgid "InvoiceXpress error %(code)s updating the draft: %(error)s"
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
-msgid ""
-"Could not connect to InvoiceXpress: %(error)s\n"
-"Check the connection and try again."
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
-msgid "InvoiceXpress connection successful; the company VAT number matches the account."
-msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
-msgid ""
-"The connection works, but the company VAT %(odoo_vat)s does not match "
-"the InvoiceXpress account VAT %(remote_vat)s: documents would be "
-"certified under the wrong company."
 msgstr ""

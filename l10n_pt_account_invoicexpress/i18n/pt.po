@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 08:42+0000\n"
-"PO-Revision-Date: 2026-12-09 08:42+0000\n"
+"POT-Creation-Date: 2026-12-15 15:56+0000\n"
+"PO-Revision-Date: 2026-12-15 15:56+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -136,11 +136,11 @@ msgid ""
 "   exemption reason configured on the tax itself, and all zero-rated\n"
 "   lines on the invoice must share a single exemption code — split\n"
 "   invoices that mix different exemption reasons.\n"
-"3. Confirm the invoice. Odoo posts it, InvoiceXpress issues and numbers\n"
-"   the legal document, and its number is used on the invoice.\n"
-"4. Odoo then tries to fetch the certified PDF. If InvoiceXpress is still\n"
-"   generating it, printing again later simply retries — do not repost\n"
-"   the invoice.\n"
+"3. Confirm the invoice. Odoo posts it and InvoiceXpress issues and\n"
+"   numbers the legal document; its number is used on the invoice.\n"
+"4. The certified PDF is not downloaded at this point — printing the\n"
+"   invoice fetches it on demand. If InvoiceXpress is still generating\n"
+"   it, printing again later simply retries — do not repost the invoice.\n"
 "\n"
 "InvoiceXpress does not accept negative unit prices or quantities. Use a\n"
 "percentage discount on the affected line instead of a negative discount\n"
@@ -150,6 +150,20 @@ msgid ""
 "Document** and the computed VAT exemption under **InvoiceXpress**. The\n"
 "**Fiscal Documents** smart button lists the registry entries and keeps\n"
 "the provider-side preview link when one was stored.\n"
+"\n"
+"Preview a draft invoice\n"
+"-----------------------\n"
+"\n"
+"Printing a draft invoice on an InvoiceXpress journal downloads the\n"
+"InvoiceXpress-rendered draft PDF instead of the Odoo layout, so you see\n"
+"the actual certified layout — watermarked \"ORIGINAL RASCUNHO\" — before\n"
+"posting. The first print creates the draft remotely; editing the invoice\n"
+"and printing again refreshes it in place. If the preview is still\n"
+"generating, retry in a moment.\n"
+"\n"
+"Posting finalizes that same remote draft — no duplicate document is\n"
+"created. Cancelling or deleting the draft invoice deletes the remote\n"
+"draft as well, so previews never pile up in the InvoiceXpress backend.\n"
 "\n"
 "Print or backfill a certified PDF\n"
 "---------------------------------\n"
@@ -266,12 +280,12 @@ msgstr ""
 #. module: l10n_pt_account_invoicexpress
 #: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
 msgid "API Key"
-msgstr ""
+msgstr "Chave de API"
 
 #. module: l10n_pt_account_invoicexpress
 #: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
 msgid "Account Name"
-msgstr ""
+msgstr "Nome da Conta"
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -279,6 +293,8 @@ msgstr ""
 msgid ""
 "An InvoiceXpress debit note must be linked to a posted original document."
 msgstr ""
+"Uma nota de débito InvoiceXpress tem de estar ligada a um documento original"
+" confirmado."
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_provider_code
@@ -286,7 +302,7 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_provider_code
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_l10n_pt_fiscal_provider__code
 msgid "Code"
-msgstr ""
+msgstr "Código"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model,name:l10n_pt_account_invoicexpress.model_res_company
@@ -298,6 +314,8 @@ msgstr "Empresa"
 #: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_users__invoicexpress_code
 msgid "Company-specific identifier used for this partner in InvoiceXpress."
 msgstr ""
+"Identificador específico da empresa usado para este contacto no "
+"InvoiceXpress."
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model,name:l10n_pt_account_invoicexpress.model_res_config_settings
@@ -313,7 +331,17 @@ msgstr "Contacto"
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
 msgid "Could not connect to InvoiceXpress."
+msgstr "Não foi possível ligar ao InvoiceXpress."
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"Could not connect to InvoiceXpress: %(error)s\n"
+"Check the connection and try again."
 msgstr ""
+"Não foi possível ligar ao InvoiceXpress: %(error)s\n"
+"Verifique a ligação e tente novamente."
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model,name:l10n_pt_account_invoicexpress.model_res_country
@@ -326,18 +354,21 @@ msgstr "País"
 msgid ""
 "Create an accounting journal before testing the InvoiceXpress connection."
 msgstr ""
+"Crie um diário de contabilidade antes de testar a ligação ao InvoiceXpress."
 
 #. module: l10n_pt_account_invoicexpress
 #: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
 msgid ""
 "Credentials of the InvoiceXpress account used to issue certified documents."
 msgstr ""
+"Credenciais da conta InvoiceXpress usada para emitir documentos "
+"certificados."
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_partner__invoicexpress_id
 #: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_users__invoicexpress_id
 msgid "Deprecated: will be removed in future versions"
-msgstr ""
+msgstr "Descontinuado: será removido em versões futuras"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_journal__display_name
@@ -356,7 +387,7 @@ msgstr "Nome de apresentação"
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
 msgid "Enter a valid InvoiceXpress account name on journal %(journal)s."
-msgstr ""
+msgstr "Indique um nome de conta InvoiceXpress válido no diário %(journal)s."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -365,6 +396,8 @@ msgid ""
 "Error running API request (%(status_code)s %(reason)s):\n"
 "%(json)s"
 msgstr ""
+"Erro ao executar o pedido à API (%(status_code)s %(reason)s):\n"
+"%(json)s"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_journal__id
@@ -377,60 +410,66 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_country__id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_partner__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_journal__invoicexpress_doc_type__invoice
 msgid "Invoice"
-msgstr ""
+msgstr "Fatura"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__l10n_pt_fiscal_provider__code__invoicexpress
 #: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.view_account_move_form
 msgid "InvoiceXpress"
-msgstr ""
+msgstr "InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
 msgid "InvoiceXpress API"
-msgstr ""
+msgstr "API InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_company__invoicexpress_api_key
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_api_key
 msgid "InvoiceXpress API Key"
-msgstr ""
+msgstr "Chave de API InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_company__invoicexpress_account_name
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_account_name
 msgid "InvoiceXpress Account Name"
-msgstr ""
+msgstr "Nome da Conta InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_partner__invoicexpress_code
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_users__invoicexpress_code
 msgid "InvoiceXpress Code"
-msgstr ""
+msgstr "Código InvoiceXpress"
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_draft_id
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_id
+msgid "InvoiceXpress Draft ID"
+msgstr "ID de rascunho InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_tax__invoicexpress_id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_partner__invoicexpress_id
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_users__invoicexpress_id
 msgid "InvoiceXpress ID"
-msgstr ""
+msgstr "ID InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_remote_doc_type
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_remote_doc_type
 msgid "InvoiceXpress Remote Document Type"
-msgstr ""
+msgstr "Tipo de Documento Remoto InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_tax_exemption
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_tax_exemption
 msgid "InvoiceXpress VAT Exemption"
-msgstr ""
+msgstr "Isenção de IVA InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -439,36 +478,48 @@ msgid ""
 "InvoiceXpress accepts one VAT exemption reason per document. Split this "
 "invoice: its lines use %(codes)s."
 msgstr ""
+"O InvoiceXpress aceita apenas um motivo de isenção de IVA por documento. "
+"Divida esta fatura: as linhas usam %(codes)s."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
 msgid "InvoiceXpress answered HTTP %(status)s."
-msgstr ""
+msgstr "O InvoiceXpress respondeu HTTP %(status)s."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
 msgid "InvoiceXpress answered with an unexpected response."
-msgstr ""
+msgstr "O InvoiceXpress deu uma resposta inesperada."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
 msgid "InvoiceXpress cannot issue %(type)s documents."
-msgstr ""
+msgstr "O InvoiceXpress não pode emitir documentos %(type)s."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
 msgid "InvoiceXpress connection successful."
+msgstr "Ligação ao InvoiceXpress com sucesso."
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid ""
+"InvoiceXpress connection successful; the company VAT number matches the "
+"account."
 msgstr ""
+"Ligação ao InvoiceXpress com sucesso; o NIF da empresa corresponde ao da "
+"conta."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
 msgid "InvoiceXpress connection test"
-msgstr ""
+msgstr "Teste de ligação ao InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -477,6 +528,24 @@ msgid ""
 "InvoiceXpress does not accept a negative unit price or quantity on line "
 "%(line)s."
 msgstr ""
+"O InvoiceXpress não aceita preço unitário ou quantidade negativos na linha "
+"%(line)s."
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "InvoiceXpress error %(code)s updating the draft: %(error)s"
+msgstr "Erro InvoiceXpress %(code)s ao atualizar o rascunho: %(error)s"
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"InvoiceXpress is not configured for journal %(journal)s: set the account "
+"name and API key on the company."
+msgstr ""
+"O InvoiceXpress não está configurado para o diário %(journal)s: defina o "
+"nome da conta e a chave de API na empresa."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -485,12 +554,14 @@ msgid ""
 "InvoiceXpress is not configured for journal %(journal)s: set the account "
 "name, API key and document type."
 msgstr ""
+"O InvoiceXpress não está configurado para o diário %(journal)s: defina o "
+"nome da conta, a chave de API e o tipo de documento."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
 msgid "InvoiceXpress record has been modified to Paid."
-msgstr ""
+msgstr "O registo InvoiceXpress foi alterado para Pago."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -499,16 +570,18 @@ msgid ""
 "InvoiceXpress requires one tax per invoice line. Set a single tax on "
 "%(line)s."
 msgstr ""
+"O InvoiceXpress exige um único imposto por linha de fatura. Defina apenas um"
+" imposto em %(line)s."
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_journal__invoicexpress_doc_type__invoice_receipt
 msgid "Invoices Receipt"
-msgstr ""
+msgstr "Recibo de Faturas"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_journal__invoicexpress_doc_type
 msgid "Invoicexpress Doc Type"
-msgstr ""
+msgstr "Tipo de Documento InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_country__invoicexpress_name
@@ -527,6 +600,8 @@ msgid ""
 "Journal %(journal)s is missing the InvoiceXpress document type "
 "configuration!"
 msgstr ""
+"Falta a configuração do tipo de documento InvoiceXpress no diário "
+"%(journal)s!"
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -536,6 +611,9 @@ msgid ""
 "and configure the account name and API key in the company settings, or "
 "select another provider."
 msgstr ""
+"O diário %(journal)s usa o fornecedor InvoiceXpress: defina o tipo de "
+"documento e configure o nome da conta e a chave de API nas configurações da "
+"empresa, ou selecione outro fornecedor."
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model,name:l10n_pt_account_invoicexpress.model_account_move
@@ -550,28 +628,28 @@ msgstr "Item do Diário"
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model,name:l10n_pt_account_invoicexpress.model_l10n_pt_fiscal_provider
 msgid "Legal Document Provider"
-msgstr ""
+msgstr "Fornecedor de Documentos Legais"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_journal__invoicexpress_doc_type__none
 msgid "No InvoiceXpress document"
-msgstr ""
+msgstr "Sem documento InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.module.module,shortdesc:base.module_l10n_pt_account_invoicexpress
 msgid "Portugal InvoiceXpress Integration"
-msgstr ""
+msgstr "Integração Portugal InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.module.module,summary:base.module_l10n_pt_account_invoicexpress
 msgid "Portuguese certified invoices using InvoiceXpress"
-msgstr ""
+msgstr "Faturas certificadas portuguesas usando o InvoiceXpress"
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
 msgid "Post the invoice before issuing the InvoiceXpress document."
-msgstr ""
+msgstr "Confirme a fatura antes de emitir o documento InvoiceXpress."
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_provider_code
@@ -582,6 +660,8 @@ msgid ""
 "Provider adapter code; each adapter module adds its own value through "
 "``selection_add``."
 msgstr ""
+"Código do adaptador do fornecedor; cada módulo adaptador adiciona o seu "
+"valor através de ``selection_add``."
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_remote_doc_type
@@ -590,12 +670,26 @@ msgid ""
 "Provider-side document vocabulary used for remote calls; differs from the AT"
 " code for legacy VAT MOSS documents."
 msgstr ""
+"Vocabulário de documentos usado pelo fornecedor nas chamadas remotas; difere"
+" do código AT para documentos antigos de IVA MOSS."
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_draft_id
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_id
+msgid ""
+"Remote draft document mirrored for print previews; finalized in place at "
+"issuance or deleted remotely when the invoice is cancelled or deleted."
+msgstr ""
+"Documento remoto em rascunho espelhado para pré-visualizações de impressão; "
+"finalizado no mesmo documento na emissão ou eliminado remotamente quando a "
+"fatura é cancelada ou eliminada."
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_journal__invoicexpress_doc_type
 msgid ""
 "Select the type of legal invoice document to be created by InvoiceXpress."
 msgstr ""
+"Selecione o tipo de documento legal de faturação a criar pelo InvoiceXpress."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -604,6 +698,8 @@ msgid ""
 "Set a VAT exemption reason on the zero-rate tax %(tax)s before sending this "
 "invoice to InvoiceXpress."
 msgstr ""
+"Defina um motivo de isenção de IVA no imposto de taxa zero %(tax)s antes de "
+"enviar esta fatura para o InvoiceXpress."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -611,6 +707,8 @@ msgstr ""
 msgid ""
 "Set the InvoiceXpress account name and API key in the company settings."
 msgstr ""
+"Defina o nome da conta e a chave de API InvoiceXpress nas configurações da "
+"empresa."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -618,11 +716,13 @@ msgstr ""
 msgid ""
 "Set the legal document type to debit note for an InvoiceXpress debit note."
 msgstr ""
+"Defina o tipo de documento legal como nota de débito para uma nota de débito"
+" InvoiceXpress."
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields.selection,name:l10n_pt_account_invoicexpress.selection__account_journal__invoicexpress_doc_type__simplified_invoice
 msgid "Simplified Invoice"
-msgstr ""
+msgstr "Fatura Simplificada"
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -631,6 +731,7 @@ msgid ""
 "Something went wrong: the InvoiceXpress response is missing a sequence "
 "number."
 msgstr ""
+"Algo correu mal: a resposta do InvoiceXpress não tem número de sequência."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -638,6 +739,17 @@ msgstr ""
 msgid ""
 "Something went wrong: the InvoiceXpress response is missing the document id."
 msgstr ""
+"Algo correu mal: a resposta do InvoiceXpress não tem o id do documento."
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"Something went wrong: the InvoiceXpress response is missing the receipt "
+"identifier or sequence number."
+msgstr ""
+"Algo correu mal: a resposta do InvoiceXpress não tem o identificador ou "
+"número de sequência do recibo."
 
 #. module: l10n_pt_account_invoicexpress
 #: model:ir.model,name:l10n_pt_account_invoicexpress.model_account_tax
@@ -647,7 +759,15 @@ msgstr "Imposto"
 #. module: l10n_pt_account_invoicexpress
 #: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
 msgid "Test Connection"
+msgstr "Testar Ligação"
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid "The InvoiceXpress PDF is still being generated. Try again in a moment."
 msgstr ""
+"O PDF InvoiceXpress ainda está a ser gerado. Tente novamente dentro de "
+"momentos."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -656,18 +776,42 @@ msgid ""
 "The InvoiceXpress provider is not registered; reinstall the module or "
 "contact your administrator."
 msgstr ""
+"O fornecedor InvoiceXpress não está registado; reinstale o módulo ou "
+"contacte o administrador."
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
+msgid ""
+"The cancellation reason is longer than 50 characters; shorten it before "
+"cancelling %(doc)s."
+msgstr ""
+"O motivo de anulação tem mais de 50 caracteres; encurte-o antes de anular "
+"%(doc)s."
+
+#. module: l10n_pt_account_invoicexpress
+#. odoo-python
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid ""
+"The connection works, but the company VAT %(odoo_vat)s does not match the "
+"InvoiceXpress account VAT %(remote_vat)s: documents would be certified under"
+" the wrong company."
+msgstr ""
+"A ligação funciona, mas o NIF da empresa %(odoo_vat)s não corresponde ao NIF"
+" da conta InvoiceXpress %(remote_vat)s: os documentos seriam certificados em"
+" nome da empresa errada."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
 msgid "The document %(doc)s is not assigned to the InvoiceXpress provider."
-msgstr ""
+msgstr "O documento %(doc)s não está atribuído ao fornecedor InvoiceXpress."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
 #: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
 msgid "The journal %(journal)s is not assigned to the InvoiceXpress provider."
-msgstr ""
+msgstr "O diário %(journal)s não está atribuído ao fornecedor InvoiceXpress."
 
 #. module: l10n_pt_account_invoicexpress
 #. odoo-python
@@ -676,48 +820,4 @@ msgid ""
 "The original document must have been issued by the same InvoiceXpress "
 "account."
 msgstr ""
-
-#. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_id
-msgid "InvoiceXpress Draft ID"
-msgstr "ID de rascunho InvoiceXpress"
-
-#. module: l10n_pt_account_invoicexpress
-#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_draft_id
-msgid ""
-"Remote draft document mirrored for print previews; finalized in place at "
-"issuance or deleted remotely when the invoice is cancelled or deleted."
-msgstr ""
-"Documento remoto em rascunho espelhado para pré-visualizações de "
-"impressão; finalizado no mesmo documento na emissão ou eliminado "
-"remotamente quando a fatura é cancelada ou eliminada."
-
-#. module: l10n_pt_account_invoicexpress
-#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
-msgid "InvoiceXpress error %(code)s updating the draft: %(error)s"
-msgstr "Erro InvoiceXpress %(code)s ao atualizar o rascunho: %(error)s"
-
-#. module: l10n_pt_account_invoicexpress
-#: code:addons/l10n_pt_account_invoicexpress/models/account_invoicexpress.py:0
-msgid ""
-"Could not connect to InvoiceXpress: %(error)s\n"
-"Check the connection and try again."
-msgstr ""
-"Não foi possível ligar ao InvoiceXpress: %(error)s\n"
-"Verifique a ligação e tente novamente."
-
-#. module: l10n_pt_account_invoicexpress
-#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
-msgid "InvoiceXpress connection successful; the company VAT number matches the account."
-msgstr "Ligação ao InvoiceXpress com sucesso; o NIF da empresa corresponde ao da conta."
-
-#. module: l10n_pt_account_invoicexpress
-#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
-msgid ""
-"The connection works, but the company VAT %(odoo_vat)s does not match "
-"the InvoiceXpress account VAT %(remote_vat)s: documents would be "
-"certified under the wrong company."
-msgstr ""
-"A ligação funciona, mas o NIF da empresa %(odoo_vat)s não corresponde "
-"ao NIF da conta InvoiceXpress %(remote_vat)s: os documentos seriam "
-"certificados em nome da empresa errada."
+"O documento original tem de ter sido emitido pela mesma conta InvoiceXpress."
