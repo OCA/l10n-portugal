@@ -982,6 +982,29 @@ class TestInvoiceXpress(common.TransactionCase):
         )
 
     @patch("requests.request")
+    def test_settings_test_connection_confirms_matching_vat(self, mock_request):
+        """A company VAT matching the InvoiceXpress account fiscal id is
+        confirmed in the success message, prefix and spaces aside."""
+        mock_request.side_effect = mock_request_side_effect
+        self.company.vat = "PT 516.094.564"
+        settings = self.env["res.config.settings"].create({})
+        action = settings.action_l10n_pt_invoicexpress_test_connection()
+        self.assertEqual(action["params"]["type"], "success")
+        self.assertIn("VAT", action["params"]["message"])
+
+    @patch("requests.request")
+    def test_settings_test_connection_warns_on_vat_mismatch(self, mock_request):
+        """A company VAT differing from the InvoiceXpress account fiscal
+        id warns that documents would be certified under the wrong company."""
+        mock_request.side_effect = mock_request_side_effect
+        self.company.vat = "PT500000000"
+        settings = self.env["res.config.settings"].create({})
+        action = settings.action_l10n_pt_invoicexpress_test_connection()
+        self.assertEqual(action["params"]["type"], "warning")
+        self.assertIn("PT500000000", action["params"]["message"])
+        self.assertIn("516094564", action["params"]["message"])
+
+    @patch("requests.request")
     def test_settings_test_connection_warns_without_credentials(self, mock_request):
         """Missing company credentials surface as a warning, not a call."""
         self.company.write({"invoicexpress_api_key": False})

@@ -700,3 +700,16 @@ msgid ""
 "Could not connect to InvoiceXpress: %(error)s\n"
 "Check the connection and try again."
 msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid "InvoiceXpress connection successful; the company VAT number matches the account."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid ""
+"The connection works, but the company VAT %(odoo_vat)s does not match "
+"the InvoiceXpress account VAT %(remote_vat)s: documents would be "
+"certified under the wrong company."
+msgstr ""

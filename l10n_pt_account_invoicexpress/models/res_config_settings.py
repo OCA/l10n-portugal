@@ -1,9 +1,19 @@
 # Copyright (C) 2021 Open Source Integrators
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+import re
+
 import requests
 
 from odoo import exceptions, fields, models
+
+
+def _normalize_vat_number(vat, country_code):
+    """Bare alphanumeric VAT, without the country prefix when present."""
+    number = re.sub(r"[^0-9A-Za-z]", "", vat or "").upper()
+    if country_code and number.startswith(country_code.upper()):
+        number = number[len(country_code) :]
+    return number
 
 
 class ResConfigSettings(models.TransientModel):
@@ -68,8 +78,59 @@ class ResConfigSettings(models.TransientModel):
                 )
                 ntype = "warning"
         if message is False:
-            message = self.env._("InvoiceXpress connection successful.")
+            message, ntype = self._l10n_pt_invoicexpress_vat_check(provider, journal)
         return self._l10n_pt_invoicexpress_test_result(message, ntype)
+
+    def _l10n_pt_invoicexpress_vat_check(self, provider, journal):
+        """Success result for the connection test, with the VAT check.
+
+        The v3 accounts endpoint exposes the fiscal id the API key
+        belongs to: a mismatch with the Odoo company VAT means documents
+        would be certified under the wrong company, so it is a warning
+        rather than a success. The account lookup itself is best-effort
+        — the connection is already proven by the taxes probe.
+        """
+        success = self.env._("InvoiceXpress connection successful.")
+        company_vat = self.company_id.vat
+        if not company_vat:
+            return success, "success"
+        try:
+            response = provider._call(journal, "api/v3/accounts", raise_errors=False)
+        except (exceptions.UserError, requests.RequestException):
+            return success, "success"
+        if response.status_code != 200:
+            return success, "success"
+        try:
+            account = response.json().get("account") or {}
+        except ValueError:
+            return success, "success"
+        fiscal_id = account.get("fiscal_id")
+        if not fiscal_id:
+            return success, "success"
+        country = (
+            self.company_id.account_fiscal_country_id or self.company_id.country_id
+        )
+        country_code = country.code or ""
+        odoo_vat = _normalize_vat_number(company_vat, country_code)
+        remote_vat = _normalize_vat_number(fiscal_id, country_code)
+        if odoo_vat == remote_vat:
+            return (
+                self.env._(
+                    "InvoiceXpress connection successful; the company VAT "
+                    "number matches the account."
+                ),
+                "success",
+            )
+        return (
+            self.env._(
+                "The connection works, but the company VAT %(odoo_vat)s does "
+                "not match the InvoiceXpress account VAT %(remote_vat)s: "
+                "documents would be certified under the wrong company.",
+                odoo_vat=company_vat,
+                remote_vat=fiscal_id,
+            ),
+            "warning",
+        )
 
     def _l10n_pt_invoicexpress_test_result(self, message, ntype):
         return {

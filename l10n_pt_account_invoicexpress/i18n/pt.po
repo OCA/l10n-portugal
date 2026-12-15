@@ -705,3 +705,19 @@ msgid ""
 msgstr ""
 "Não foi possível ligar ao InvoiceXpress: %(error)s\n"
 "Verifique a ligação e tente novamente."
+
+#. module: l10n_pt_account_invoicexpress
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid "InvoiceXpress connection successful; the company VAT number matches the account."
+msgstr "Ligação ao InvoiceXpress com sucesso; o NIF da empresa corresponde ao da conta."
+
+#. module: l10n_pt_account_invoicexpress
+#: code:addons/l10n_pt_account_invoicexpress/models/res_config_settings.py:0
+msgid ""
+"The connection works, but the company VAT %(odoo_vat)s does not match "
+"the InvoiceXpress account VAT %(remote_vat)s: documents would be "
+"certified under the wrong company."
+msgstr ""
+"A ligação funciona, mas o NIF da empresa %(odoo_vat)s não corresponde "
+"ao NIF da conta InvoiceXpress %(remote_vat)s: os documentos seriam "
+"certificados em nome da empresa errada."

@@ -37,6 +37,11 @@ def mock_request_side_effect(method, url, **kwargs):
     """
     if "api/pdf/" in url and method == "GET":
         return mock_response({"output": {"pdfUrl": PDF_URL}}, status_code=200)
+    if "api/v3/accounts" in url and method == "GET":
+        return mock_response(
+            {"account": {"id": 89310, "fiscal_id": "516094564", "state": "active"}},
+            status_code=200,
+        )
     if "taxes.json" in url:
         return mock_response(
             {"taxes": [{"id": 1, "name": "IVA23", "rate": 23}]},

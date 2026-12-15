@@ -102,6 +102,13 @@ derived from the invoice lines' taxes instead.
   checking it never calls the API.
 - On upgrade, former company-level settings keep their values on
   `res.company` — they are the same columns edited in Settings.
+- The Settings connection test also verifies the company behind the API
+  key: the v3 `api/v3/accounts` endpoint exposes the account's fiscal
+  id, and a mismatch with the Odoo company VAT (normalized — country
+  prefix and punctuation aside) downgrades the success to a warning,
+  since documents would be certified under the wrong company. The
+  account lookup is best-effort: a v2-only answer still reports the
+  plain connection success.
 
 ### Provider registration
 
