@@ -2,7 +2,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 {
     "name": "Applied downpayments generate a Credit Note",
-    "version": "20.0.1.0.0",
+    "version": "19.0.1.0.0",
     "license": "AGPL-3",
     "author": "Daniel Reis, Odoo Community Association (OCA)",
     "summary": "Credit the original down payment invoice "
@@ -13,7 +13,7 @@
     "development_status": "Beta",
     "depends": ["sale"],
     "data": [
-        "security/ir.access.csv",
+        "security/ir.model.access.csv",
         "wizard/l10n_pt_advance_payment_confirm_views.xml",
     ],
     "auto_install": False,
