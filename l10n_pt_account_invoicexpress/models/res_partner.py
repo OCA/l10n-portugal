@@ -50,11 +50,17 @@ class ResPartner(models.Model):
         self.ensure_one()
         if self.vat and self.country_id:
             # Double check VAT is right
-            vat_prefix, vat_number = self._split_vat(self.vat)
+            # _split_vat was removed from base_vat in Odoo 20
+            vat = self.vat
+            vat_prefix, vat_number = vat[:2].upper(), vat[2:].replace(" ", "")
+            if not vat_prefix.isalpha():
+                vat_prefix, vat_number = "", vat
             self._check_vat_number(
                 vat_prefix or self.country_id.code.lower(), vat_number
             )
-        InvoiceXpress = self.env["account.provider.invoicexpress"]
+        InvoiceXpress = self.env["l10n_pt.fiscal.provider"]._get_provider(
+            "invoicexpress"
+        )
         company = journal.company_id
         partner = self.with_company(company)
         doctype = "client"

@@ -1,19 +1,90 @@
 # Copyright (C) 2021 Open Source Integrators
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-import uuid
+import re
+
+from lxml import html as lxml_html
 
 from odoo import api, exceptions, fields, models
+
+from odoo.addons.account.tools.after_commit import after_commit
+
+# Free-text invoice lines are issued on a dedicated item: the API has
+# no text lines, so the text goes into ``description`` at zero price,
+# mirroring the FaturaCerto adapter.
+TEXT_LINE_TYPES = ("line_note", "line_section", "line_subsection")
+TEXT_ITEM_NAME = "Text"
+TEXT_ITEM_MAX_DESCRIPTION = 200
+
+
+def _html_to_api_text(html):
+    """Plain text for the InvoiceXpress API.
+
+    Line names are HTML fields: the sanitizer serializes markup and
+    entities (e.g. the non-breaking space ``format_amount`` inserts
+    before the currency symbol becomes a literal ``&nbsp;``).
+    ``html2plaintext`` is email-oriented and decorates emphasis with
+    markdown markers, so the flattening is done here: block-level
+    markup becomes line breaks, inline tags vanish, entities are
+    decoded, and the non-breaking space normalizes to a regular one —
+    it is a presentation detail meaningless in the API text.
+    """
+    if not (html and html.strip()):
+        return ""
+    text = re.sub(r"<br\s*/?>", "\n", html)
+    text = re.sub(r"</(?:p|div|li|h[1-6])\s*>", "\n", text)
+    text = lxml_html.fromstring(text).text_content()
+    text = text.replace("\xa0", " ")
+    lines = (line.strip() for line in text.splitlines())
+    return "\n".join(line for line in lines if line)
 
 
 class AccountMove(models.Model):
     _inherit = "account.move"
 
-    invoicexpress_provider_code = fields.Char(related="l10n_pt_doc_provider_id.code")
+    invoicexpress_provider_code = fields.Selection(
+        related="l10n_pt_doc_provider_id.code"
+    )
     invoicexpress_tax_exemption = fields.Char(
         string="InvoiceXpress VAT Exemption",
         compute="_compute_invoicexpress_tax_exemption",
     )
+    invoicexpress_remote_doc_type = fields.Char(
+        string="InvoiceXpress Remote Document Type",
+        copy=False,
+        readonly=True,
+        help="Provider-side document vocabulary used for remote calls; "
+        "differs from the AT code for legacy VAT MOSS documents.",
+    )
+    invoicexpress_draft_id = fields.Char(
+        string="InvoiceXpress Draft ID",
+        copy=False,
+        readonly=True,
+        help="Remote draft document mirrored for print previews; "
+        "finalized in place at issuance or deleted remotely when the "
+        "invoice is cancelled or deleted.",
+    )
+
+    def button_cancel(self):
+        res = super().button_cancel()
+        # Draft previews mirror remotely: cancelling the invoice deletes
+        # the remote draft. Best-effort — a provider outage must never
+        # block the local cancel.
+        for move in self.filtered(lambda m: m.invoicexpress_draft_id):
+            provider = move._l10n_pt_provider()
+            if provider and provider.code == "invoicexpress":
+                provider._delete_remote_draft(move)
+        return res
+
+    def unlink(self):
+        # Draft previews mirror remotely: deleting the invoice deletes
+        # the remote draft — before the local rows go, while the remote
+        # ids are still readable. Best-effort, as on cancel.
+        for move in self.filtered(lambda m: m.invoicexpress_draft_id):
+            provider = move._l10n_pt_provider()
+            if provider and provider.code == "invoicexpress":
+                provider._delete_remote_draft(move)
+        return super().unlink()
 
     @api.depends(
         "invoice_line_ids.display_type",
@@ -37,11 +108,6 @@ class AccountMove(models.Model):
             lambda line: line.display_type == "product"
         )
 
-    @api.depends("l10n_pt_doc_enabled", "journal_id.invoicexpress_template_id")
-    def _compute_l10n_pt_doc_email_enabled(self):
-        # Refresh the provider action when the journal opts in or out.
-        return super()._compute_l10n_pt_doc_email_enabled()
-
     @api.constrains("journal_id", "company_id")
     def _check_invoicexpress_doctype_config(self):
         # Ensure Journal configuration was not forgotten.
@@ -58,12 +124,42 @@ class AccountMove(models.Model):
                     )
                 )
 
+    def _get_invoicexpress_issue_lines(self):
+        """Lines sent to InvoiceXpress, in document order.
+
+        Product documents carry product lines plus non-empty text
+        lines; rectificativos (NC/ND) carry product lines only,
+        mirroring the FaturaCerto adapter.
+        """
+        # invoice_line_ids is unordered (comodel _order); the document
+        # sequence is what the user sees on the invoice.
+        lines = self.invoice_line_ids.sorted(key=lambda line: (line.sequence, line.id))
+        if self.l10n_pt_doc_type in ("NC", "ND"):
+            return lines.filtered(lambda line: line.display_type == "product")
+        return lines.filtered(
+            lambda line: (
+                line.display_type == "product"
+                or (line.display_type in TEXT_LINE_TYPES and (line.name or "").strip())
+            )
+        )
+
     def _prepare_invoicexpress_lines(self):
         # FIXME: set user lang, based on country?
-        lines = self._get_invoicexpress_product_lines()
+        lines = self._get_invoicexpress_issue_lines()
         # Ensure Taxes are created on InvoiceXpress
         lines.mapped("tax_ids").action_invoicexpress_tax_create(journal=self.journal_id)
-        return [line._prepare_invoicexpress_line() for line in lines]
+        # Text lines carry no tax of their own; they mirror the first
+        # product line's tax — the value is zero either way.
+        reference_tax = lines.filtered(lambda line: line.display_type == "product")[
+            :1
+        ].tax_ids[:1]
+        items = []
+        for line in lines:
+            if line.display_type == "product":
+                items.append(line._prepare_invoicexpress_line())
+            else:
+                items.append(line._prepare_invoicexpress_text_line(reference_tax))
+        return items
 
     def _get_invoicexpress_partner(self):
         # Hook to customize the "client" values to use
@@ -73,10 +169,11 @@ class AccountMove(models.Model):
         self.ensure_one()
         self._validate_invoicexpress_nonnegative_lines()
         exempt_code = self._validate_invoicexpress_tax_exemption()
-        if not self.invoice_date and self.invoice_date_due:
-            raise exceptions.UserError(
-                self.env._("Kindly add the invoice date and invoice due date.")
-            )
+        # invoice_date may be empty on documents posted outside the
+        # standard flow; the accounting date is the effective fallback,
+        # matching ``_register_fiscal_document``.
+        invoice_date = self.invoice_date or self.date or fields.Date.context_today(self)
+        invoice_date_due = self.invoice_date_due or invoice_date
         debit_origin = (
             self.debit_origin_id
             if self.move_type == "out_invoice"
@@ -84,17 +181,19 @@ class AccountMove(models.Model):
         )
         debit_reference = (
             self._prepare_invoicexpress_debit_reference(debit_origin)
-            if debit_origin or self.l10n_pt_doc_type == "debit_note"
+            if debit_origin or self.l10n_pt_doc_type == "ND"
             else {}
         )
         customer = self._get_invoicexpress_partner()
         customer_vals = customer.set_invoicexpress_contact(journal=self.journal_id)
         items = self._prepare_invoicexpress_lines()
-        proprietary_uid = "ODOO" + str(uuid.uuid4()).replace("-", "")
+        # Deterministic idempotency key: a repost after a mid-issuance
+        # failure resends the same uid instead of minting a duplicate.
+        proprietary_uid = f"ODOO-{self.id}"
         invoice_data = {
             "invoice": {
-                "date": self.invoice_date.strftime("%d/%m/%Y"),
-                "due_date": self.invoice_date_due.strftime("%d/%m/%Y"),
+                "date": invoice_date.strftime("%d/%m/%Y"),
+                "due_date": invoice_date_due.strftime("%d/%m/%Y"),
                 "reference": self.ref or "",
                 **debit_reference,
                 "client": customer_vals,
@@ -106,26 +205,42 @@ class AccountMove(models.Model):
         if exempt_code:
             invoice_data["invoice"]["tax_exemption"] = exempt_code
         if self.company_id.currency_id != self.currency_id:
-            currency_rate = self.env["res.currency"]._get_conversion_rate(
-                self.company_id.currency_id,
-                self.currency_id,
-                self.company_id,
-                self.invoice_date,
-            )
+            currency_rate = self._get_invoicexpress_currency_rate(invoice_date)
             invoice_data["invoice"].update(
                 {"currency_code": self.currency_id.name, "rate": str(currency_rate)}
             )
-        if self.l10n_pt_doc_type == "credit_note":
+        if self.l10n_pt_doc_type == "NC":
             # For standalone credit notes (invoices created outside InvoiceXpress)
             # Use ref field for it contains the invoice series/number
-            if self.ref and not self.reversed_entry_id.l10n_pt_doc_id:
+            reversed_entry = self.reversed_entry_id
+            owner_invoice_num = (
+                reversed_entry.l10n_pt_doc_id
+                if reversed_entry.l10n_pt_doc_provider_id.code == "invoicexpress"
+                else False
+            )
+            if self.ref and not owner_invoice_num:
                 invoice_data["raw_owner_invoice"] = self.ref
             # For credit notes referencing invoices created in InvoiceXpress
-            else:
-                owner_invoice_num = self.reversed_entry_id.l10n_pt_doc_id
-                if owner_invoice_num:
-                    invoice_data["invoice"]["owner_invoice_id"] = owner_invoice_num
+            elif owner_invoice_num:
+                invoice_data["invoice"]["owner_invoice_id"] = owner_invoice_num
         return invoice_data
+
+    def _get_invoicexpress_currency_rate(self, date):
+        """Company→document currency rate sent to InvoiceXpress.
+
+        Honors a manually overridden ``invoice_currency_rate`` so the
+        certified document matches the amounts Odoo booked; falls back
+        to the market rate at ``date``.
+        """
+        self.ensure_one()
+        if self.invoice_currency_rate:
+            return self.invoice_currency_rate
+        return self.env["res.currency"]._get_conversion_rate(
+            self.company_id.currency_id,
+            self.currency_id,
+            self.company_id,
+            date,
+        )
 
     def _prepare_invoicexpress_debit_reference(self, origin):
         if not origin or origin.state != "posted":
@@ -135,22 +250,18 @@ class AccountMove(models.Model):
                     "original document."
                 )
             )
-        if self.l10n_pt_doc_type != "debit_note":
+        if self.l10n_pt_doc_type != "ND":
             raise exceptions.UserError(
                 self.env._(
-                    "Set the legal document type to debit_note for an "
+                    "Set the legal document type to debit note for an "
                     "InvoiceXpress debit note."
                 )
             )
         if origin.l10n_pt_doc_provider_id.code == "invoicexpress":
-            if (
-                not origin.l10n_pt_doc_id
-                or not origin.journal_id.invoicexpress_account_name
-                or (
-                    origin.journal_id.invoicexpress_account_name.lower()
-                    != self.journal_id.invoicexpress_account_name.lower()
-                )
-            ):
+            # Credentials are company-scoped: a debit note can only link
+            # an original issued on the same company's InvoiceXpress
+            # account.
+            if not origin.l10n_pt_doc_id or origin.company_id != self.company_id:
                 raise exceptions.UserError(
                     self.env._(
                         "The original document must have been issued by the "
@@ -201,42 +312,26 @@ class AccountMove(models.Model):
                 )
         return codes[0] if codes else False
 
-    def _prepare_invoicexpress_email_vals(self, ignore_no_config=False):
+    def _compute_payment_state(self):
+        # payment_state is a stored computed field: its transitions never pass
+        # through write(), so the settle hook lives here. The provider call is
+        # deferred to after commit — the remote side must only hear about a
+        # payment that actually persisted.
+        previous = {move.id: move.payment_state for move in self}
+        res = super()._compute_payment_state()
+        for move in self:
+            if move.payment_state == "paid" and previous.get(move.id) != "paid":
+                move._l10n_pt_settle_document()
+        return res
+
+    @after_commit
+    def _l10n_pt_settle_document(self):
         self.ensure_one()
-        template_id = self.journal_id.invoicexpress_template_id
-        if not template_id:
-            if ignore_no_config:
-                return
-            raise exceptions.UserError(
-                self.env._(
-                    "Configure the InvoiceXpress email template "
-                    "on journal %(journal)s.",
-                    journal=self.journal_id.display_name,
-                )
-            )
-        values = template_id._generate_template([self.id], ["subject", "body_html"])[
-            self.id
-        ]
-        # Recipient fields render through _generate_template's default
-        # recipient logic, which returns partners instead of the template's
-        # email expressions; render them directly instead.
-        email_to = template_id._render_field("email_to", [self.id])[self.id]
-        email_cc = template_id._render_field("email_cc", [self.id])[self.id]
-        if not email_to and not ignore_no_config:
-            raise exceptions.UserError(
-                self.env._("No address to send invoice email to.")
-            )
-        email_data = None
-        if email_to:
-            email_data = {
-                "message": {
-                    "client": {"email": email_to, "save": "0"},
-                    "cc": email_cc or "",
-                    "subject": values["subject"],
-                    "body": values["body_html"],
-                }
-            }
-        return email_data
+        if not self.l10n_pt_doc_id:
+            return
+        provider = self._l10n_pt_provider()
+        if provider is not None and provider.code == "invoicexpress":
+            provider._settle_document(self)
 
 
 class AccountMoveLine(models.Model):
@@ -248,14 +343,11 @@ class AccountMoveLine(models.Model):
         price_unit = self.price_unit
         # InvoiceXpress expects unit prices in EUR; use the company currency.
         if self.currency_id != company.currency_id:
-            price_unit = self.currency_id._convert(
-                price_unit,
-                company.currency_id,
-                company,
-                self.move_id.invoice_date
-                or self.move_id.date
-                or fields.Date.context_today(self),
+            move = self.move_id
+            rate = move._get_invoicexpress_currency_rate(
+                move.invoice_date or move.date or fields.Date.context_today(self)
             )
+            price_unit = price_unit / rate
         tax = self.tax_ids
         return {
             "name": self.product_id.default_code or self.product_id.display_name,
@@ -266,14 +358,32 @@ class AccountMoveLine(models.Model):
             "tax": {"name": tax.name, "value": tax.amount},
         }
 
+    def _prepare_invoicexpress_text_line(self, tax_line):
+        """Zero-price item carrying a section/note text line.
+
+        The API has no text lines, so the text rides a dedicated item
+        at quantity 1 and price 0; ``tax_line`` mirrors the document's
+        first product line tax.
+        """
+        self.ensure_one()
+        item = {
+            "name": TEXT_ITEM_NAME,
+            "description": _html_to_api_text(self.name)[:TEXT_ITEM_MAX_DESCRIPTION],
+            "unit_price": 0,
+            "quantity": 1,
+            "discount": 0,
+        }
+        if tax_line:
+            item["tax"] = {"name": tax_line.name, "value": tax_line.amount}
+        return item
+
     def _get_invoicexpress_descr(self):
-        """
-        Remove Odoo product code from description,
-        since it is already presented in a the Code column
-        """
-        res = self.name
+        # Remove the Odoo product code from the description, since it
+        # is already presented in the Code column; line names are HTML,
+        # so the text is flattened for the API before the prefix strip.
+        res = _html_to_api_text(self.name)
         ref = self.product_id.default_code
         prefix = f"[{ref}] "
-        if ref and self.name.startswith(prefix):
-            res = self.name[len(prefix) :]
+        if ref and res.startswith(prefix):
+            res = res[len(prefix) :]
         return res

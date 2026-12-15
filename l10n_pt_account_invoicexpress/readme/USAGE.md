@@ -6,19 +6,33 @@
    exemption reason configured on the tax itself, and all zero-rated
    lines on the invoice must share a single exemption code — split
    invoices that mix different exemption reasons.
-3. Confirm the invoice. Odoo posts it, InvoiceXpress issues and numbers
-   the legal document, and its number is used on the invoice.
-4. Odoo then tries to fetch the certified PDF. If InvoiceXpress is
-   still generating it, printing again later simply retries — do not
-   repost the invoice.
+3. Confirm the invoice. Odoo posts it and InvoiceXpress issues and
+   numbers the legal document; its number is used on the invoice.
+4. The certified PDF is not downloaded at this point — printing the
+   invoice fetches it on demand. If InvoiceXpress is still generating
+   it, printing again later simply retries — do not repost the invoice.
 
 InvoiceXpress does not accept negative unit prices or quantities. Use
 a percentage discount on the affected line instead of a negative
 discount line where appropriate.
 
-The invoice form shows an "InvoiceXpress" tab with the provider
-document details. **View Document** opens the document page on
-InvoiceXpress when a link is available, and otherwise fetches the PDF.
+The invoice form shows the provider details under **Portugal Fiscal
+Document** and the computed VAT exemption under **InvoiceXpress**. The
+**Fiscal Documents** smart button lists the registry entries and keeps
+the provider-side preview link when one was stored.
+
+## Preview a draft invoice
+
+Printing a draft invoice on an InvoiceXpress journal downloads the
+InvoiceXpress-rendered draft PDF instead of the Odoo layout, so you see
+the actual certified layout — watermarked "ORIGINAL RASCUNHO" — before
+posting. The first print creates the draft remotely; editing the
+invoice and printing again refreshes it in place. If the preview is
+still generating, retry in a moment.
+
+Posting finalizes that same remote draft — no duplicate document is
+created. Cancelling or deleting the draft invoice deletes the remote
+draft as well, so previews never pile up in the InvoiceXpress backend.
 
 ## Print or backfill a certified PDF
 
@@ -31,16 +45,13 @@ The certified PDF is fetched and cached on demand: printing accepts
 only the verified provider document — it never reissues the invoice,
 sends email, or falls back to an Odoo layout. There is no dedicated
 bulk backfill action. If the PDF is unavailable, retry later or check
-the journal's InvoiceXpress credentials.
+the company's InvoiceXpress credentials.
 
 ## Send an invoice
 
-Use the standard **Send & Print** for normal delivery — it mails the
-certified InvoiceXpress PDF. If the sales journal has an
-**InvoiceXpress Email Template** and the document is issued,
-**Email via Provider** is also available; use it instead when you want
-InvoiceXpress itself to send the email. Posting never sends email
-automatically — pick one path per invoice.
+Use the standard Odoo **Send & Print** action: it mails the certified
+InvoiceXpress PDF stored on the invoice. Posting never sends email
+automatically.
 
 ## Credit notes and reporting
 

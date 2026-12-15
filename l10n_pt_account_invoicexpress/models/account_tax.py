@@ -15,7 +15,9 @@ class AccountTax(models.Model):
         Retrieves all InvoiceXpress taxes, an maps them
         to the existing Odoo taxes
         """
-        InvoiceXpress = self.env["account.provider.invoicexpress"]
+        InvoiceXpress = self.env["l10n_pt.fiscal.provider"]._get_provider(
+            "invoicexpress"
+        )
         response = InvoiceXpress._call(journal, "taxes.json", "GET")
         invx_taxes_dict = {x["name"]: x for x in response.json().get("taxes", [])}
         odoo_taxes = self.search(
@@ -44,7 +46,9 @@ class AccountTax(models.Model):
         self.invoicexpress_id = result.get("id")
 
     def action_invoicexpress_tax_create(self, journal):
-        InvoiceXpress = self.env["account.provider.invoicexpress"]
+        InvoiceXpress = self.env["l10n_pt.fiscal.provider"]._get_provider(
+            "invoicexpress"
+        )
         verb = "POST"
         endpoint = "taxes.json"
         for tax in self.filtered(lambda x: not x.invoicexpress_id):

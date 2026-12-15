@@ -5,4 +5,4 @@ from . import models
 
 
 def post_init_hook(env):
-    env["l10n_pt.invoice.provider.record"]._register_provider("invoicexpress")
+    env["l10n_pt.fiscal.provider"]._register_provider("invoicexpress")

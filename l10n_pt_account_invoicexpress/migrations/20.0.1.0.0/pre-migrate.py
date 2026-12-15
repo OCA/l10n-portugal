@@ -8,11 +8,7 @@ from odoo.tools.sql import column_exists, rename_column
 
 _logger = logging.getLogger(__name__)
 
-COLUMN_RENAMES = (
-    ("invoicexpress_id", "l10n_pt_doc_id"),
-    ("invoicexpress_permalink", "l10n_pt_doc_permalink"),
-    ("invoicexpress_doc_type", "l10n_pt_doc_type"),
-)
+COLUMN_RENAMES = (("invoicexpress_id", "l10n_pt_doc_id"),)
 
 
 def migrate(cr, version):

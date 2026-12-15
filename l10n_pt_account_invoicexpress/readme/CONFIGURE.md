@@ -20,24 +20,24 @@ Odoo, prepare the account using the official
   `.app.invoicexpress.com` — do not copy the whole URL. Keep the API
   key private.
 
-## Connect an Odoo sales journal
+## Connect an Odoo company
 
 1. Switch to the Portuguese company that issues the documents.
-2. As an accounting administrator, open **Accounting > Configuration**.
-   Under **Accounting**, select **Journals** and open the sales journal.
-3. Select **InvoiceXpress** in **Legal Document Provider**, then fill in
-   **InvoiceXpress Account Name**, **InvoiceXpress API Key** and
-   **InvoiceXpress Doc Type** (Invoice, Invoice Receipt or Simplified
-   Invoice).
-4. Optionally select an **InvoiceXpress Email Template** — the shipped
-   `InvoiceXpress: Send Invoice by Email` template can be chosen
-   explicitly. Leave it empty to send invoices from Odoo only.
+2. As an accounting administrator, open **Settings** and locate
+   **Portugal Certified Invoicing**. Under **InvoiceXpress API**, fill
+   in **Account Name** and **API Key**, then save.
 
-Use a separate journal for each InvoiceXpress account, and do not
-change the underlying account of a journal that already issued
-invoices. On databases migrated from earlier versions, review that the
-journal's account name and API key still point to the original
-InvoiceXpress account before printing historical documents.
+Each Odoo company maps to one InvoiceXpress account. Do not change the
+account name on a company that already issued invoices.
+
+## Connect an Odoo sales journal
+
+1. As an accounting administrator, open **Accounting > Configuration**.
+   Under **Accounting**, select **Journals** and open the sales journal.
+2. Select **InvoiceXpress** in **Legal Document Provider**, then fill in
+   **InvoiceXpress Doc Type** (Invoice, Invoice Receipt or Simplified
+   Invoice). The journal reuses the company's InvoiceXpress credentials
+   configured in Settings.
 
 ## Before going live
 
@@ -45,5 +45,5 @@ InvoiceXpress account before printing historical documents.
   InvoiceXpress sandbox, not a production account.
 - Verify the remote document number and that **Print** shows the
   certified InvoiceXpress PDF.
-- Decide the email path: standard Odoo **Send & Print** or the optional
-  **Email via Provider** action.
+- Send invoices with the standard Odoo **Send & Print** action; it uses
+  the stored certified PDF.

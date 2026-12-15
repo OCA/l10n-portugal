@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field
+            name="name"
+        >res.config.settings.view.form.inherit.l10n_pt_account_invoicexpress</field>
+        <field name="model">res.config.settings</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_account_fiscal_provider.res_config_settings_view_form"
+        />
+        <field name="arch" type="xml">
+            <xpath
+                expr="//setting[@id='l10n_pt_account_fiscal_provider_info']"
+                position="after"
+            >
+                <setting
+                    id="l10n_pt_invoicexpress_api"
+                    string="InvoiceXpress API"
+                    help="Credentials of the InvoiceXpress account used to issue certified documents."
+                >
+                    <div class="content-group">
+                        <div class="row mt16">
+                            <label
+                                for="invoicexpress_account_name"
+                                string="Account Name"
+                            />
+                            <field name="invoicexpress_account_name" />
+                        </div>
+                        <div class="row">
+                            <label for="invoicexpress_api_key" string="API Key" />
+                            <field name="invoicexpress_api_key" password="True" />
+                        </div>
+                        <div class="row">
+                            <button
+                                name="action_l10n_pt_invoicexpress_test_connection"
+                                type="object"
+                                string="Test Connection"
+                                class="btn-link"
+                            />
+                        </div>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
