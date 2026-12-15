@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_order_form" model="ir.ui.view">
+        <field name="name">sale.order.form.l10n_pt_sale_fiscal_provider</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button
+                    name="action_view_l10n_pt_fiscal_documents"
+                    type="object"
+                    class="oe_stat_button"
+                    icon="verified"
+                    groups="sales_team.group_sale_salesman"
+                    invisible="not l10n_pt_fiscal_document_count"
+                >
+                    <field
+                        name="l10n_pt_fiscal_document_count"
+                        widget="statinfo"
+                        string="Fiscal Documents"
+                    />
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page
+                    name="l10n_pt_fiscal_document"
+                    string="Portugal Fiscal Document"
+                    groups="sales_team.group_sale_salesman"
+                    invisible="not l10n_pt_sale_provider_id and not l10n_pt_fiscal_document_count"
+                >
+                    <field name="l10n_pt_can_issue_document" invisible="1" />
+                    <field name="l10n_pt_doc_type_supported" invisible="1" />
+                    <field name="l10n_pt_has_active_doc_type" invisible="1" />
+                    <button
+                        name="action_l10n_pt_issue_document"
+                        type="object"
+                        string="Issue Legal Document"
+                        class="btn-primary"
+                        confirm="Issue a new fiscal document for this order? Issuance uses a document number on the provider."
+                        invisible="not l10n_pt_can_issue_document or l10n_pt_has_active_doc_type"
+                    />
+                    <button
+                        name="action_l10n_pt_issue_additional_document"
+                        type="object"
+                        string="Issue Additional Document"
+                        class="btn-secondary"
+                        confirm="An active fiscal document of this type already exists. Issuing another uses a new provider document number and leaves all existing documents active. Continue?"
+                        invisible="not l10n_pt_can_issue_document or not l10n_pt_has_active_doc_type"
+                    />
+                    <div
+                        class="text-warning"
+                        invisible="not l10n_pt_sale_provider_id or not l10n_pt_doc_type or l10n_pt_doc_type_supported"
+                    >
+                        The selected provider does not support this document type.
+                    </div>
+                    <group name="l10n_pt_fiscal_document_group">
+                        <group string="Document" name="l10n_pt_fiscal_document_details">
+                            <field
+                                name="l10n_pt_sale_provider_id"
+                                readonly="1"
+                                options="{'no_open': True}"
+                            />
+                            <field
+                                name="l10n_pt_doc_type"
+                                readonly="state == 'cancel'"
+                            />
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

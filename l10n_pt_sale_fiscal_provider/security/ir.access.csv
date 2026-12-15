@@ -1,0 +1,3 @@
+id,name,model_id,group_id/id,operation,domain
+access_l10n_pt_sale_fiscal_cancel_user,Sales fiscal cancellation wizard,l10n_pt.sale.fiscal.cancel,sales_team.group_sale_salesman,crud,
+access_l10n_pt_sale_fiscal_source,Sales fiscal documents follow order read access,l10n_pt.fiscal.document,,crud,"(['|', ('l10n_pt_sale_order_id', '=', False), '&', ('l10n_pt_sale_order_id', 'any', [('id', '!=', False)]), ('l10n_pt_sale_order_id', 'access', 'read')] if user.has_group('sales_team.group_sale_salesman') else [('l10n_pt_sale_order_id', '=', False)])"

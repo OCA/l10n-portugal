@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="l10n_pt_fiscal_document_view_form" model="ir.ui.view">
+        <field name="name">l10n_pt.fiscal.document.form.sale.cancel</field>
+        <field name="model">l10n_pt.fiscal.document</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_form"
+        />
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_cancel']" position="attributes">
+                <attribute
+                    name="invisible"
+                    add="l10n_pt_sale_order_id"
+                    separator=" or "
+                />
+            </xpath>
+            <xpath expr="//header/button[@name='action_cancel']" position="after">
+                <field name="l10n_pt_sale_order_id" invisible="1" />
+                <button
+                    name="action_l10n_pt_open_sale_cancel"
+                    type="object"
+                    string="Annul Fiscal Document"
+                    invisible="state != 'done' or not l10n_pt_sale_order_id"
+                    groups="sales_team.group_sale_salesman"
+                />
+                <button
+                    name="action_l10n_pt_retry_sale_pdf"
+                    type="object"
+                    string="Retry Fiscal PDF"
+                    invisible="state != 'done' or not l10n_pt_sale_order_id"
+                    groups="sales_team.group_sale_salesman"
+                />
+            </xpath>
+            <xpath expr="//field[@name='provider']" position="after">
+                <field
+                    name="provider_account"
+                    string="Provider Account"
+                    readonly="1"
+                    invisible="not l10n_pt_sale_order_id"
+                />
+            </xpath>
+            <xpath expr="//sheet/group[group/field[@name='provider']]" position="after">
+                <group
+                    name="l10n_pt_sale_annulment"
+                    string="Annulment"
+                    invisible="not l10n_pt_sale_order_id or not l10n_pt_sale_cancelled_date"
+                >
+                    <field name="l10n_pt_sale_cancel_reason" />
+                    <field name="l10n_pt_sale_cancelled_by" />
+                    <field name="l10n_pt_sale_cancelled_date" />
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

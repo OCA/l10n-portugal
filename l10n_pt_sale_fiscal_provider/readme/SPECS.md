@@ -1,0 +1,176 @@
+# Sales fiscal documents
+
+**Status:** in progress
+**Date:** 2026-12-15
+**Related:** `l10n_pt_stock_fiscal_provider/readme/SPECS.md`
+
+## Contract
+
+- Managers configure a provider per Portuguese fiscal company. No provider
+  means ordinary Sales behavior. Sales confirmation, emailing, and native
+  reports do not issue or cancel fiscal documents.
+- On the fiscal tab, select a type and explicitly issue it. OR (quotation)
+  is for draft/sent quotations, PF (proforma) for draft/sent/confirmed
+  orders, and NE (order note) only for confirmed orders. Cancelled orders
+  cannot issue. Adapters advertise which types they can issue. An unsupported
+  type stops before any provider request.
+- Issue one active document per type per order; explicit cancellation enables
+  a replacement. Fiscal Documents lists both active and annulled entries.
+  A successful issue records the provider identity and number, the AT type,
+  the commercial family and the source order. The newest issued number is
+  shown on the order. Order cancellation does not silently void documents:
+  annul active documents first. An order with any fiscal history cannot be
+  deleted. Other orders and normal invoicing are unaffected.
+- Sales users must have access to the source order to read fiscal rows and
+  write access to issue or annul them. Only the chosen active fiscal row is
+  annulled. The reason is required and is sent to the provider before Odoo
+  marks the registry row cancelled. This does not cancel the order. Do not
+  display the issued PDF as the current PDF of an annulled document.
+- InvoiceXpress issues OR via `quotes` and PF via `proformas` (v2 estimates).
+  NE is not documented by InvoiceXpress and must not be mapped to another
+  fiscal type. Reuse existing company API credentials. Issue with an explicit
+  stable order/type reference for reconciliation; do not blindly retry an
+  uncertain outcome as a new fiscal document.
+- InvoiceXpress v1 scope: EUR orders and positive-quantity priced product
+  lines with one supported percent tax per line (including a supported
+  exemption reason for zero VAT). Use untaxed unit prices, preserve discounts
+  and quantity, and omit sections/notes as line items. Reject unsupported
+  monetary inputs before remote issuance. Use the invoice address for the
+  customer. Compare the provider draft's total with the Odoo order total at
+  EUR precision before finalizing: if the amounts differ or can't be compared,
+  report the draft ID and do not finalize. Use the provider's default sequence
+  in v1; per-document selection
+  and series sync are deferred. Fetch PDF best-effort after issuance and
+  retain a validated provider preview link as fallback. Never substitute
+  the ordinary quotation report for a fiscal PDF.
+
+## Delegated Tasks
+
+The task ID names the assignment in implementation and review reports.
+Tests and implementation are assigned separately. No implementation task can
+change the acceptance assertions to match its code.
+
+### SF-01: Acceptance tests
+
+**Scope:** `tests/` in both sales fiscal addons; no production files.
+**Handoff:** both suites must exercise user actions. Use a provider stub for
+the sales bridge and mock HTTP for InvoiceXpress. Never use live credentials.
+
+- [x] Cover issuance for OR/PF/NE in the allowed states and confirmation without issuance.
+- [x] Cover active duplicates, scoped annulment and replacement, deletion/cancellation guards, and unauthorized access.
+- [x] Cover v2 OR/PF request shapes, NE rejection, tax-inclusive prices, unsupported taxes, and draft-total mismatch before finalization.
+- [x] Review assertions against the contract, independent of implementation.
+- [x] Confirm the suites run and pass on Odoo 20 (11 tests, no skips or failures).
+
+### SF-02: Provider-neutral Sales bridge
+
+**Scope:** `l10n_pt_sale_fiscal_provider/` except `tests/` and this spec.
+**Handoff:** supply company configuration, order actions and views, and
+registry history with source-order access. Implement the provider hooks
+`_get_sale_document_types(order)`, `_issue_sale_fiscal_document(order)`,
+and `_void_sale_fiscal_document(order, fiscal_document, reason)`. Issuance
+returns registry values; the bridge owns registration and order audit.
+
+- [x] Add company setup, the transport-style fiscal tab, and the history button.
+- [x] Guard issuance by state, supported type, provider availability, and order write access.
+- [x] Add per-document annulment with a reason and protect order history.
+- [x] Prevent unsupported types from showing an enabled Issue button. Keep server-side checks for direct calls.
+- [x] Make the internal registry source-resolution switch non-forgeable from RPC context.
+- [x] Complete integration review of registry access and native Sales behavior.
+
+### SF-03: InvoiceXpress Sales adapter
+
+**Scope:** `l10n_pt_sale_invoicexpress/` except `tests/`.
+**Handoff:** use the accounting connector's existing API client and company
+credentials. For v2 estimates, `quotes` and `proformas` both use a `quote`
+wrapper. Do not expose or emulate NE in this adapter.
+
+- [x] Add request preparation, local preflight, draft total validation, and finalization.
+- [x] Add selected-document annulment and best-effort retrieval of the issued PDF.
+- [x] Document how to reconcile uncertain requests; a reference is not an idempotency key.
+- [x] Verify the adapter against HTTP fixtures on Odoo 20 (5 tests).
+
+### SF-04: Integration and verification
+
+**Scope:** verification and reports only; production or test fixes return to
+the corresponding task. No database drops, live provider requests, or Git
+history changes.
+
+- [x] Prepare an isolated Odoo 20 database with Sales and the accounting connector.
+- [x] Install both sales fiscal addons together (`oca-sale-fiscal-verify`).
+- [x] Run both tagged suites (SF-01: 6 bridge tests and 5 adapter tests passed).
+- [x] Compile the inherited Sales form in Odoo.
+- [x] Generate and check the OCA README and add-on description files.
+- [x] Clear scoped pre-commit findings and review the final diff. The last change
+  only adjusted the placement of a lint suppression; its targeted hook passed.
+
+## Before production use
+
+- [ ] Verify OR and PF issue, preview/PDF, and annulment in an InvoiceXpress
+  sandbox. Local verification used mocked HTTP only.
+- [ ] Add an NE-capable provider if NE issuance is required in production.
+
+## Review Follow-Up
+
+### SF-05: Regression coverage
+
+- [x] Test that a second issuance after an ambiguous estimate POST does not POST again.
+- [x] Test same-name client conflicts, account switching, and retrying a pending PDF.
+- [x] Preserve existing issuance, currency and authorization assertions.
+- [x] Test same-type issuance and annulment, and read-only recovery after a lost finalize response.
+
+### SF-06: Registry and Sales simplification
+
+- [x] Supersede the one-active-document-per-type rule: normal Issue rejects
+  an active duplicate, but the fiscal tab offers an explicitly confirmed
+  Issue Additional Document action for a deliberate same-type issuance.
+  An order can carry multiple documents, including different types and
+  providers. Company setup applies only to the next issue; each registry
+  row retains its own type, provider and provider account.
+- [x] Use registry rows for the last issued number, counts and per-document annulment audit. Remove duplicated fiscal identity/audit fields on Sales orders.
+- [x] Separate valid registry reference models from automatic matching candidates. Sales links remain explicit.
+- [x] Scope remote identity by provider account for Sales; other adapters use the legacy default scope.
+- [x] Add an explicit PDF retry on a readable, active Sales document. A pending or failed retry must not clear an existing PDF or substitute a native quotation.
+- [x] Keep cancellation preflight before related draft invoices can incur remote side effects, including when direct state writes are guarded.
+
+### SF-07: InvoiceXpress safety
+
+- [x] Resolve the invoice-address partner to a verified provider client ID. Never allow InvoiceXpress's fallback by name to select an unverified client.
+- [x] Pin the normalized, non-secret issuing account. Refuse annulment and PDF requests if current credentials now target a different account or if the issuing account is unknown.
+- [x] Make one estimate POST per issuance attempt. Persist a claim in an independent transaction before the estimate POST, keyed by company, order, AT type and issuance number. Main-transaction rollback must not remove it. The claim has no foreign key to the order, so it can be committed while the order is locked.
+- [x] Keep a stable reference and record the remote ID when known. If the prior attempt has a known ID, allow read-only reconciliation of an already finalized matching estimate. An unknown, still-draft or mismatched outcome must fail closed with instructions; never blindly repost or re-finalize.
+- [x] Surface local configuration failures and separate them from wire failures. Check account identity at issuance or before using a historical remote ID; do not expose secrets from transport exceptions.
+
+### SF-08: Review and verification
+
+- [x] Review regression expectations and implementation diff independently.
+- [x] Verify the affected Odoo suites (23 passed) and scoped OCA hooks (last Ruff-only test changes checked with targeted hooks). No live provider calls or Git history changes.
+
+### SF-09: Simplify uncertain issuance
+
+**2026-12-15 decision:** Keep explicit issuance synchronous for now. This
+supersedes the Sales-only durable attempt and automatic recovery decisions
+in SF-05 and SF-07. Do not add a shared queue in this change.
+
+- [x] After local validation, each explicit action sends one estimate POST
+  and finalizes only a confirmed, matching draft. If a create or finalize
+  response is uncertain, do not retry within the action or register an
+  unconfirmed document. Report the account, reference and known remote ID
+  so the user can reconcile in InvoiceXpress before issuing again.
+- [x] Remove the Sales-only attempt model and its automatic reconciliation.
+  No automatic duplicate guarantee after an uncertain result or rollback.
+  Keep the reference and the ordinary active-document check.
+- [x] Verify single-action failure behavior with mocked HTTP. All 17 Sales
+  tests passed on a fresh Odoo 20 database; no existing tables were dropped.
+
+### SF-10: Simplify the Sales form and reference matching
+
+**2026-12-15 decision:** Supersedes the order-level last-issued summary and
+the separate matching-candidates hook. Keep eager PDF fetching unchanged.
+
+- [x] Show document numbers in Fiscal Documents only. Keep separate Issue
+  and Issue Additional Document confirmations, without a duplicate warning.
+- [x] Keep Sales Order as an explicit registry reference. The existing
+  automatic matcher skips models without `l10n_pt_doc_id`, including Sales.
+- [x] Run scoped pre-commit and the registry and Sales bridge suites
+  (13 tests passed).
