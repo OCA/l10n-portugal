@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Daniel Reis <dreis.pt@gmail.com>
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo import Command, fields, models
+from odoo import Command, api, fields, models
 from odoo.tools import format_amount
 
 
@@ -21,6 +21,23 @@ class AccountMove(models.Model):
         "l10n_pt_advance_payment_invoice_id",
         string="Advance Payment Credit Notes",
     )
+    l10n_pt_credit_note_alert = fields.Char(
+        string="Advance Payment Credit Note Alert",
+        compute="_compute_l10n_pt_credit_note_alert",
+    )
+
+    @api.depends("l10n_pt_advance_payment_credit_note_ids.state")
+    def _compute_l10n_pt_credit_note_alert(self):
+        for move in self:
+            credit_notes = move._get_l10n_pt_advance_payment_credit_notes()
+            if credit_notes:
+                move.l10n_pt_credit_note_alert = (
+                    self.env._("Advance payment credit note to confirm")
+                    if len(credit_notes) == 1
+                    else self.env._("Advance payment credit notes to confirm")
+                )
+            else:
+                move.l10n_pt_credit_note_alert = False
 
     def action_post(self):
         # Applied advance payments must be credited before the invoice
@@ -54,30 +71,6 @@ class AccountMove(models.Model):
         # advance payment credit notes without posting the invoice.
         for move in self:
             move._get_l10n_pt_advance_payment_credit_notes().action_post()
-
-    def _get_alerts(self):
-        alerts = super()._get_alerts()
-        credit_notes = self._get_l10n_pt_advance_payment_credit_notes()
-        if credit_notes:
-            alerts["l10n_pt_advance_payment_credit_note"] = {
-                "level": "warning",
-                "message": (
-                    self.env._("Advance Payment credit note to confirm")
-                    if len(credit_notes) == 1
-                    else self.env._("Advance Payment credit notes to confirm")
-                ),
-                "action_text": (
-                    self.env._("Confirm credit note")
-                    if len(credit_notes) == 1
-                    else self.env._("Confirm credit notes")
-                ),
-                "action_call": (
-                    "account.move",
-                    "action_confirm_l10n_pt_advance_payment_credit_notes",
-                    self.ids,
-                ),
-            }
-        return alerts
 
     def _create_downpayment_credit_notes(self):
         """Move applied down payments from the invoice to credit notes.
@@ -164,10 +157,7 @@ class AccountMove(models.Model):
         self.env["account.move.line"].browse(
             invoice_lines.ids[last_product_index + 1 :]
         ).filtered(
-            lambda line: (
-                line.display_type in ("line_section", "line_subsection")
-                and line != section
-            )
+            lambda line: line.display_type == "line_section" and line != section
         ).unlink()
         if not section:
             return
@@ -210,14 +200,14 @@ class AccountMove(models.Model):
         invoice it reverses: core ``_post`` reconciles reversal moves
         with their reversed entries. Only the credit left over — the
         advance was fully or partially paid — is ours to assign, and it
-        belongs to the invoice consuming the advance. Odoo 20 reconciles
-        draft journal items, so the credit applies even while that
-        invoice is a draft. Reconciled lines are skipped, so running it
-        again is a no-op.
+        belongs to the invoice consuming the advance. Journal items of
+        draft moves cannot be reconciled, so the credit applies when the
+        invoice posts: this runs again from its posting. Reconciled
+        lines are skipped, so running it again is a no-op.
         """
         self.ensure_one()
         invoice = self.l10n_pt_advance_payment_invoice_id
-        if not invoice or invoice.state == "cancel":
+        if not invoice or invoice.state != "posted":
             return
         lines = (self.line_ids | invoice.line_ids).filtered(
             lambda line: (

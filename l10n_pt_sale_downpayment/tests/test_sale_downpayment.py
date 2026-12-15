@@ -151,14 +151,17 @@ class TestSaleDownpayment(common.TransactionCase):
         credit_note = downpayment_invoice.reversal_move_ids
 
         # With the advance already paid, confirming the credit note
-        # assigns its credit to the invoice consuming the advance right
-        # away, even though the invoice is still a draft.
+        # leaves its credit open: journal items of draft moves cannot
+        # be reconciled, so nothing can be assigned while the invoice
+        # consuming the advance is still a draft.
         invoice.action_confirm_l10n_pt_advance_payment_credit_notes()
-        self.assertEqual(credit_note.amount_residual, 0)
+        self.assertEqual(credit_note.state, "posted")
+        self.assertNotEqual(credit_note.amount_residual, 0)
         invoice.with_context(
             l10n_pt_skip_advance_payment_credit_note_check=True
         ).action_post()
 
+        # Posting the invoice assigns the open credit to it.
         self.assertEqual(credit_note.amount_residual, 0)
         self.assertAlmostEqual(
             invoice.amount_residual,
@@ -215,8 +218,12 @@ class TestSaleDownpayment(common.TransactionCase):
         )
         self.assertEqual(credit_note.l10n_pt_advance_payment_invoice_id, new_invoice)
 
-        # Confirming assigns the credit even though the invoice is a draft.
+        # Confirming the credit note and posting the invoice assigns
+        # the credit to it.
         new_invoice.action_confirm_l10n_pt_advance_payment_credit_notes()
+        new_invoice.with_context(
+            l10n_pt_skip_advance_payment_credit_note_check=True
+        ).action_post()
         self.assertEqual(credit_note.amount_residual, 0)
 
     def test_credit_note_ref_names_reversed_invoice(self):
