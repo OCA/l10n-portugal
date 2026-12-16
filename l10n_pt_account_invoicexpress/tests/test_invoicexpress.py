@@ -233,15 +233,14 @@ class TestInvoiceXpress(common.TransactionCase):
                 "invoicexpress_doc_type": "invoice_receipt",
             }
         )
-        eur = self.env.ref("base.EUR")
-        eur.active = True
+        usd = self.env.ref("base.USD")
         invoice = self.AccountMove.create(
             {
                 "move_type": "out_invoice",
                 "partner_id": self.partnerA.id,
                 "journal_id": journal.id,
                 "invoice_date": fields.Date.today(),
-                "currency_id": eur.id,
+                "currency_id": usd.id,
                 "invoice_currency_rate": 2.0,
                 "invoice_line_ids": [
                     Command.create(
@@ -258,7 +257,7 @@ class TestInvoiceXpress(common.TransactionCase):
         )
         invoice.action_post()
         payload = self._get_sent_invoice(mock_request)
-        self.assertEqual(payload["currency_code"], "EUR")
+        self.assertEqual(payload["currency_code"], "USD")
         self.assertEqual(payload["rate"], "2.0")
         product_line = invoice.invoice_line_ids.filtered(
             lambda line: line.display_type == "product"
@@ -361,6 +360,11 @@ class TestInvoiceXpress(common.TransactionCase):
             line.tax_ids.clear()
             line.tax_ids.add(tax)
         origin = move_form.save()
+        # Databases with real configuration may already carry a provider
+        # on the default sale journal; strip it so the origin stays an
+        # external (non-InvoiceXpress) document.
+        origin.journal_id.l10n_pt_doc_provider_id = False
+        origin.l10n_pt_doc_provider_id = False
         origin.action_post()
         origin_name = origin.name
         self.assertFalse(origin.l10n_pt_doc_id)
@@ -462,6 +466,40 @@ class TestInvoiceXpress(common.TransactionCase):
             call for call in mock_request.call_args_list if "api/pdf" in call.args[1]
         ]
         self.assertFalse(pdf_calls)
+
+    @patch("requests.request")
+    def test_cancel_fiscal_document_row_voids_only_that_document(self, mock_request):
+        """Anular on an invoice's fiscal document row voids that remote
+        document; the invoice itself stays posted."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax)
+        invoice.action_post()
+        document = self.env["l10n_pt.fiscal.document"].search(
+            [("related_ref", "=", f"account.move,{invoice.id}")], limit=1
+        )
+        self.assertEqual(document.state, "done")
+        mock_request.reset_mock()
+
+        document.cancel_reason = "Emitida por engano"
+        document.action_l10n_pt_cancel_document()
+
+        cancel_calls = [
+            call
+            for call in mock_request.call_args_list
+            if call.args[0] == "PUT" and "change-state.json" in call.args[1]
+        ]
+        self.assertEqual(len(cancel_calls), 1)
+        self.assertIn(
+            f"/{document.remote_id}/change-state.json", cancel_calls[0].args[1]
+        )
+        payload = json.loads(cancel_calls[0].kwargs["data"])["invoice"]
+        self.assertEqual(payload["state"], "canceled")
+        self.assertEqual(payload["message"], "Emitida por engano")
+        document.invalidate_recordset()
+        invoice.invalidate_recordset()
+        self.assertEqual(document.state, "cancel")
+        self.assertEqual(invoice.state, "posted")
 
     @patch("requests.request")
     def test_provider_timeout_surfaces_retryable_error(self, mock_request):

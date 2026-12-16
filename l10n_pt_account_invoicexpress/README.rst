@@ -145,6 +145,12 @@ Posting finalizes that same remote draft — no duplicate document is
 created. Cancelling or deleting the draft invoice deletes the remote
 draft as well, so previews never pile up in the InvoiceXpress backend.
 
+Issued documents can also be annulled individually from their **Fiscal
+Documents** registry row: fill in the row's **Cancellation Reason**
+first — the same reason the cancel wizard collects — then press **Cancel
+Legal Document**. This voids only that remote document; cancelling the
+invoice or payment itself still voids every document they issued.
+
 Print or backfill a certified PDF
 ---------------------------------
 

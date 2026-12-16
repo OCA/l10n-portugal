@@ -435,18 +435,33 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
 
     def _get_fiscal_document_pdf(self, document, remote_id=None):
         if self.code != "invoicexpress":
-            return super()._get_fiscal_document_pdf(document)
+            return super()._get_fiscal_document_pdf(document, remote_id=remote_id)
         document.ensure_one()
         document.check_access("read")
         remote_id = remote_id or document.l10n_pt_doc_id
-        if document.l10n_pt_doc_provider_id != self or not remote_id:
+        if not remote_id:
             return
+        # The provider field is live-computed on payments and comes up
+        # empty once a cancel unreconciled the settled invoices; the
+        # registry row for this remote_id still records the issuer.
+        provider = document.l10n_pt_doc_provider_id or (
+            document._l10n_pt_registry_provider(remote_id=remote_id)
+        )
+        if provider != self:
+            return
+        return self._fetch_document_pdf(document.journal_id, remote_id)
+
+    def _fetch_document_pdf(self, config, remote_id):
+        """Download a remote document's PDF through the pdf endpoint.
+
+        ``config`` is the credentials carrier — a journal for accounting
+        documents, an operation type for transport documents. Returns
+        the PDF bytes or ``None`` when unavailable; a 202 means the
+        provider is still generating it and surfaces as a UserError.
+        """
         try:
             response = self._call(
-                document.journal_id,
-                f"api/pdf/{remote_id}.json",
-                "GET",
-                raise_errors=False,
+                config, f"api/pdf/{remote_id}.json", "GET", raise_errors=False
             )
         except requests.exceptions.JSONDecodeError:
             return
@@ -467,6 +482,10 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         pdf_url = output.get("pdfUrl") if isinstance(output, dict) else None
         if not isinstance(pdf_url, str):
             return
+        return self._download_pdf_url(pdf_url)
+
+    def _download_pdf_url(self, pdf_url):
+        """Fetch a provider-signed PDF URL; plain HTTPS only, no redirects."""
         try:
             url = urlsplit(pdf_url)
             port = url.port
@@ -648,9 +667,7 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         # the audit timestamp is the local record of the first annulment.
         if not payment.l10n_pt_doc_id or payment.l10n_pt_doc_cancelled_date:
             return
-        reason = (
-            self.env.context.get("l10n_pt_doc_cancel_reason") or "Anulado no Odoo"
-        ).strip()
+        reason = self._l10n_pt_cancel_reason()
         rows = (
             self.env["l10n_pt.fiscal.document"]
             .sudo()
@@ -671,6 +688,13 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
             self._cancel_fiscal_document_record(payment)
 
     def _void_remote_receipt(self, payment, remote_id, reason):
+        # Idempotent like _void_remote_invoice: a receipt already
+        # cancelled remotely counts as voided so retries do not fail.
+        if (
+            self._remote_document_status(payment.journal_id, "receipt", remote_id)
+            == "canceled"
+        ):
+            return
         self._call(
             payment.journal_id,
             f"receipts/{remote_id}/change-state.json",
@@ -762,22 +786,45 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
         )
         if not doctype or not document.l10n_pt_doc_id:
             return
-        # Idempotent: a document already cancelled remotely counts as
-        # voided, so a retried batch cancel does not fail on it.
-        detail = self._call(
-            document.journal_id,
-            f"{doctype}s/{document.l10n_pt_doc_id}.json",
-            "GET",
-        ).json()
-        values = detail.get(doctype)
-        if isinstance(values, dict) and values.get("status") == "canceled":
-            self._cancel_fiscal_document_record(document)
+        self._void_remote_invoice(document, doctype, document.l10n_pt_doc_id)
+        self._cancel_fiscal_document_record(document)
+
+    def _cancel_fiscal_document_row(self, fiscal_document):
+        if self.code != "invoicexpress":
+            return super()._cancel_fiscal_document_row(fiscal_document)
+        document = fiscal_document.related_ref
+        if not document:
+            return super()._cancel_fiscal_document_row(fiscal_document)
+        if (
+            document._name == "account.payment"
+            and fiscal_document.document_kind == "receipt"
+            and fiscal_document.remote_id
+        ):
+            reason = self._l10n_pt_cancel_reason()
+            self._void_remote_receipt(document, fiscal_document.remote_id, reason)
+        elif document._name == "account.move":
+            doctype = (
+                INVOICEXPRESS_DOC_TYPES.get(fiscal_document.doc_type)
+                or document.invoicexpress_remote_doc_type
+            )
+            if not doctype or not fiscal_document.remote_id:
+                return super()._cancel_fiscal_document_row(fiscal_document)
+            self._void_remote_invoice(document, doctype, fiscal_document.remote_id)
+        else:
+            return super()._cancel_fiscal_document_row(fiscal_document)
+        fiscal_document.action_cancel()
+
+    def _void_remote_invoice(self, document, doctype, remote_id):
+        """Void one remote invoice-family document; already-canceled
+        counts as voided so retries stay idempotent."""
+        if (
+            self._remote_document_status(document.journal_id, doctype, remote_id)
+            == "canceled"
+        ):
             return
         # The API requires a cancellation reason; the cancel wizard
         # supplies it via context, other callers get the generic fallback.
-        reason = (
-            self.env.context.get("l10n_pt_doc_cancel_reason") or "Anulado no Odoo"
-        ).strip()
+        reason = self._l10n_pt_cancel_reason()
         if len(reason) > 50:
             raise exceptions.UserError(
                 self.env._(
@@ -788,9 +835,33 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
             )
         self._call(
             document.journal_id,
-            f"{doctype}s/{document.l10n_pt_doc_id}/change-state.json",
+            f"{doctype}s/{remote_id}/change-state.json",
             "PUT",
             payload={"invoice": {"state": "canceled", "message": reason}},
             raise_errors=True,
         )
-        self._cancel_fiscal_document_record(document)
+
+    def _remote_document_status(self, config, doctype, remote_id):
+        """Remote status of one document ("final", "canceled", ...).
+
+        ``config`` is the credentials carrier — a journal for
+        accounting documents, an operation type for transport
+        documents. Returns the remote ``status`` (``"final"``,
+        ``"canceled"``, ...), or ``None`` when the document cannot be
+        read (non-200 or unparsable payload); transport failures still
+        raise ``UserError``. Callers treat ``None`` as "attempt the
+        transition anyway" so the API reports the real error.
+        """
+        detail = self._call(
+            config, f"{doctype}s/{remote_id}.json", "GET", raise_errors=False
+        )
+        if detail.status_code != 200:
+            return None
+        try:
+            values = detail.json().get(doctype)
+        except ValueError:
+            return None
+        if not isinstance(values, dict):
+            return None
+        status = values.get("status")
+        return status if isinstance(status, str) else None
