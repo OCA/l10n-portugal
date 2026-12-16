@@ -2,10 +2,12 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
 from contextlib import ExitStack, contextmanager
+from io import BytesIO
 from unittest.mock import Mock, patch
 
 from odoo.exceptions import UserError
 from odoo.tests import common, tagged
+from odoo.tools.pdf import PdfFileWriter
 
 PROVIDER_CODE = "fake"
 FAKE_SELECTION = {PROVIDER_CODE: "Fake Provider"}
@@ -124,6 +126,51 @@ class TestStockFiscalProvider(common.TransactionCase):
                 ],
             }
         )
+
+    def _make_pdf(self):
+        """Return the bytes of a valid one-page blank PDF."""
+        buffer = BytesIO()
+        writer = PdfFileWriter()
+        writer.add_blank_page(200, 200)
+        writer.write(buffer)
+        return buffer.getvalue()
+
+    @contextmanager
+    def _issued_picking(self, pdf, remote_id="remote-gt-pdf"):
+        """Yield ``(picking, stub, document)`` for a validated picking
+        whose provider issued a transport document."""
+        stub = Mock()
+
+        def fake_create(document):
+            self.fiscal_documents._register_document(
+                {
+                    "provider": PROVIDER_CODE,
+                    "company_id": self.company.id,
+                    "doc_type": "GT",
+                    "document_kind": "transport",
+                    "remote_id": remote_id,
+                    "currency_id": self.company.currency_id.id,
+                },
+                source=document,
+            )
+            document._l10n_pt_store_document(remote_id, "GT 2026A/9")
+
+        stub._create_fiscal_document.side_effect = fake_create
+        with self._provider_patch(stub):
+            # _provider_patch defaults the PDF fetch to None; the
+            # issuance sync below needs the provider's bytes.
+            stub._get_fiscal_document_pdf.return_value = pdf
+            self._configure_type()
+            picking = self._picking()
+            picking.action_confirm()
+            for move in picking.move_ids:
+                move.move_line_ids.quantity = 1
+            picking.button_validate()
+            picking.invalidate_recordset()
+            document = self.fiscal_documents.search(
+                [("related_ref", "=", f"stock.picking,{picking.id}")], limit=1
+            )
+            yield picking, stub, document
 
     def tearDown(self):
         self.picking_type.write(
@@ -279,3 +326,80 @@ class TestStockFiscalProvider(common.TransactionCase):
         self.assertEqual(picking.state, "done")
         self.assertEqual(picking.l10n_pt_doc_provider_id, self.provider)
         self.assertEqual(picking.l10n_pt_doc_id, "remote-gt-2")
+
+    def test_print_serves_stored_provider_pdf(self):
+        """Print on an issued delivery returns the certified PDF stored
+        at issuance — no second provider call, no native re-render."""
+        pdf = self._make_pdf()
+        with self._issued_picking(pdf) as (picking, stub, document):
+            document.invalidate_recordset()
+            self.assertTrue(document.pdf_attachment_id)
+            self.assertEqual(bytes(document.pdf_attachment_id.raw), pdf)
+            # The PDF is attached to the picking itself.
+            self.assertEqual(document.pdf_attachment_id.res_model, "stock.picking")
+            self.assertEqual(document.pdf_attachment_id.res_id, picking.id)
+            stub._get_fiscal_document_pdf.reset_mock()
+            content, report_type = (
+                self.env["ir.actions.report"]
+                .with_context(force_report_rendering=True)
+                ._render_qweb_pdf("stock.action_report_delivery", picking.ids)
+            )
+            self.assertEqual(content, pdf)
+            self.assertEqual(report_type, "pdf")
+            stub._get_fiscal_document_pdf.assert_not_called()
+
+    def test_print_fetches_pdf_on_demand(self):
+        """When issuance could not store the PDF, Print downloads it
+        from the provider and stores it for the next print."""
+        pdf = self._make_pdf()
+        stub = Mock()
+        stub._get_fiscal_document_pdf.side_effect = [None, pdf]
+
+        def fake_create(document):
+            self.fiscal_documents._register_document(
+                {
+                    "provider": PROVIDER_CODE,
+                    "company_id": self.company.id,
+                    "doc_type": "GT",
+                    "document_kind": "transport",
+                    "remote_id": "remote-gt-lazy",
+                    "currency_id": self.company.currency_id.id,
+                },
+                source=document,
+            )
+            document._l10n_pt_store_document("remote-gt-lazy", "GT 2026A/10")
+
+        stub._create_fiscal_document.side_effect = fake_create
+        with self._provider_patch(stub):
+            self._configure_type()
+            picking = self._picking()
+            picking.action_confirm()
+            for move in picking.move_ids:
+                move.move_line_ids.quantity = 1
+            picking.button_validate()
+            picking.invalidate_recordset()
+            document = self.fiscal_documents.search(
+                [("related_ref", "=", f"stock.picking,{picking.id}")], limit=1
+            )
+            self.assertFalse(document.pdf_attachment_id)
+            # First call (issuance sync) got nothing; Print retries.
+            action = picking.action_l10n_pt_print()
+            self.assertEqual(action["type"], "ir.actions.report")
+            document.invalidate_recordset()
+            self.assertTrue(document.pdf_attachment_id)
+            self.assertEqual(bytes(document.pdf_attachment_id.raw), pdf)
+            # The next print reuses the stored PDF.
+            stub._get_fiscal_document_pdf.reset_mock()
+            picking.action_l10n_pt_print()
+            stub._get_fiscal_document_pdf.assert_not_called()
+
+    def test_print_without_provider_pdf_keeps_native_slip(self):
+        """Print still produces the delivery slip when the provider
+        PDF cannot be fetched — it is marked uncertified, not blocked."""
+        with self._issued_picking(None) as (picking, _stub, document):
+            document.invalidate_recordset()
+            self.assertFalse(document.pdf_attachment_id)
+            action = picking.action_l10n_pt_print()
+            self.assertEqual(action["type"], "ir.actions.report")
+            document.invalidate_recordset()
+            self.assertFalse(document.pdf_attachment_id)

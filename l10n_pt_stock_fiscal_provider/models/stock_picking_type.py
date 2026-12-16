@@ -30,6 +30,7 @@ class StockPickingType(models.Model):
     # dereference `.code` on an empty `account_fiscal_country_id`, so
     # views compare this field instead.
     l10n_pt_fiscal_country_code = fields.Char(
+        string="Fiscal Country Code",
         related="company_id.account_fiscal_country_id.code",
         readonly=True,
     )

@@ -5,7 +5,7 @@
     "name": "Portugal - Stock Fiscal Provider",
     "summary": "Provider-agnostic framework for Portuguese certified "
     "transport documents on deliveries",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.1.0",
     "license": "LGPL-3",
     "maintainers": ["dreispt"],
     "development_status": "Beta",
@@ -14,6 +14,7 @@
     "website": "https://github.com/OCA/l10n-portugal",
     "depends": ["stock", "l10n_pt_account_fiscal_provider"],
     "data": [
+        "data/ir_actions_server.xml",
         "views/stock_picking_type_view.xml",
         "views/stock_picking_view.xml",
     ],

@@ -4,7 +4,6 @@
 import logging
 
 from odoo import api, exceptions, fields, models
-from odoo.tools import BinaryBytes
 
 _logger = logging.getLogger(__name__)
 
@@ -31,6 +30,12 @@ class StockPicking(models.Model):
         string="License Plate",
         help="Vehicle plate reported on the transport document "
         "(AT VehicleID in the transport communication).",
+    )
+    l10n_pt_doc_date = fields.Datetime(
+        string="Legal Document Date",
+        help="Date reported on the legal document. Empty lets the "
+        "provider pick its default (e.g. the scheduled shipping date).",
+        copy=False,
     )
 
     @api.depends(
@@ -337,6 +342,11 @@ class StockPicking(models.Model):
         and how duplicates are told apart is the provider's contract.
         """
         self._l10n_pt_sync_doc_defaults()
+        # Validate the whole batch before issuing anything: each
+        # issuance consumes a provider-side number, so a late failure
+        # must not leave earlier pickings issued while the action
+        # reports an error.
+        ready = []
         for picking in self:
             if picking.state != "done":
                 raise exceptions.UserError(
@@ -364,6 +374,8 @@ class StockPicking(models.Model):
                     )
                 )
             provider._check_document_before_issue(picking)
+            ready.append(picking)
+        for picking in ready:
             picking.l10n_pt_create_document()
             picking._l10n_pt_sync_document_pdf()
             picking._l10n_pt_notify_document_issued()
@@ -396,6 +408,26 @@ class StockPicking(models.Model):
             provider._cancel_fiscal_document(picking)
             picking._l10n_pt_store_cancel_audit()
             picking._l10n_pt_refresh_fiscal_document_pdf()
+
+    def action_l10n_pt_print(self):
+        """Print the delivery, serving the certified provider PDF when stored.
+
+        Issued pickings print the provider PDF kept on the fiscal
+        document registry row, fetching it on demand when issuance
+        could not store it; when the fetch fails the report falls back
+        to the native render marked uncertified — the same contract as
+        ``account.move.action_print_pdf``.
+        """
+        for picking in self.filtered("l10n_pt_doc_id"):
+            try:
+                with self.env.cr.savepoint():
+                    picking._l10n_pt_ensure_document_pdf()
+            except exceptions.UserError:
+                _logger.info(
+                    "Provider PDF unavailable for %s; printing uncertified copy",
+                    picking.display_name,
+                )
+        return self.env.ref("stock.action_report_delivery").report_action(self)
 
     def action_cancel(self):
         # A validated picking cannot be cancelled at all; refuse before
@@ -466,6 +498,28 @@ class StockPicking(models.Model):
             )
         )
 
+    def _l10n_pt_ensure_document_pdf(self):
+        self.ensure_one()
+        # Serve the newest still-valid document: the picking's
+        # l10n_pt_doc_id pointer may reference a row annulled through
+        # the registry, whose PDF must never be printed as the legal
+        # copy. With no done document left there is nothing to fetch —
+        # the report falls back to the native slip.
+        document = self._l10n_pt_latest_fiscal_document()
+        if not document or not document.remote_id:
+            return
+        if attachment := document.pdf_attachment_id:
+            self._l10n_pt_set_main_attachment(attachment)
+            return attachment
+        content = self._l10n_pt_fetch_document_pdf(remote_id=document.remote_id)
+        attachment = self._l10n_pt_create_pdf_attachment(
+            "%s.pdf" % (document.name or self.l10n_pt_doc_number or self.display_name),
+            content,
+        )
+        document.pdf_attachment_id = attachment
+        self._l10n_pt_set_main_attachment(attachment)
+        return attachment
+
     def _l10n_pt_sync_document_pdf(self):
         self.ensure_one()
         try:
@@ -476,28 +530,17 @@ class StockPicking(models.Model):
                 content = provider._get_fiscal_document_pdf(self)
                 if not (isinstance(content, bytes) and content.startswith(b"%PDF-")):
                     return
-                document = (
-                    self.env["l10n_pt.fiscal.document"]
-                    .sudo()
-                    .search(
-                        [
-                            ("related_ref", "=", f"{self._name},{self.id}"),
-                            ("remote_id", "=", str(self.l10n_pt_doc_id)),
-                        ],
-                        limit=1,
-                    )
-                )
+                document = self.env["l10n_pt.fiscal.document"]._documents_for_refs(
+                    [f"{self._name},{self.id}"],
+                    remote_id=str(self.l10n_pt_doc_id),
+                )[:1]
                 if not document:
                     return
-                document.pdf_attachment_id = self.env["ir.attachment"].create(
-                    {
-                        "name": "%s.pdf" % (document.name or self.display_name),
-                        "res_model": self._name,
-                        "res_id": self.id,
-                        "mimetype": "application/pdf",
-                        "raw": BinaryBytes(content),
-                    }
+                attachment = self._l10n_pt_create_pdf_attachment(
+                    "%s.pdf" % (document.name or self.display_name), content
                 )
+                document.pdf_attachment_id = attachment
+                self._l10n_pt_set_main_attachment(attachment)
         except Exception as error:  # noqa: BLE001 - best-effort sync
             # Issuance succeeded; a later fetch can retry the PDF.
             _logger.info(
