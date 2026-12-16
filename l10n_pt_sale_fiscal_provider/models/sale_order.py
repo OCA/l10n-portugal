@@ -199,7 +199,16 @@ class SaleOrder(models.Model):
             raise exceptions.UserError(
                 self.env._("The sales fiscal provider is not available for this order.")
             )
-        return self._l10n_pt_issue_sale_document(doc_type)
+        try:
+            return self._l10n_pt_issue_sale_document(doc_type)
+        except exceptions.LockError:
+            # Another request holds the order lock, most likely issuing
+            # this very document right now. Printing must not fail for
+            # that; the next print reuses or reissues as needed.
+            _logger.info(
+                "Skipping fiscal issuance for locked sale order %s", self.id
+            )
+            return False
 
     def _l10n_pt_issue_sale_document(self, doc_type):
         """Issue a new fiscal document of the given type.
@@ -379,6 +388,7 @@ class SaleOrder(models.Model):
         "l10n_pt_sale_document_ids.state",
         "l10n_pt_sale_document_ids.doc_type",
         "l10n_pt_sale_document_ids.pdf_attachment_id",
+        "company_id.l10n_pt_sale_provider_id",
     )
     @api.depends_context("l10n_pt_sale_print_doc_types")
     def _compute_l10n_pt_pdf_uncertified(self):
@@ -405,8 +415,17 @@ class SaleOrder(models.Model):
                 key=lambda doc: doc.id,
             )
             document = active[-1] if active else self.env["l10n_pt.fiscal.document"]
+            provider = order.company_id.l10n_pt_sale_provider_id
             order.l10n_pt_pdf_uncertified = bool(
-                doc_type and document and not document.pdf_attachment_id
+                doc_type
+                and provider
+                and (
+                    not document
+                    or not document.pdf_attachment_id
+                    or not order._l10n_pt_sale_payload_matches(
+                        provider, doc_type, document
+                    )
+                )
             )
 
     def _l10n_pt_sale_report_pdf_attachment(self, report_name):
@@ -416,9 +435,16 @@ class SaleOrder(models.Model):
         if not doc_type:
             return None
         document = self._l10n_pt_active_sale_document(doc_type)
-        if document and document.pdf_attachment_id:
-            return document.pdf_attachment_id
-        return None
+        if not (document and document.pdf_attachment_id):
+            return None
+        provider = self.company_id.l10n_pt_sale_provider_id
+        if provider and not self._l10n_pt_sale_payload_matches(
+            provider, doc_type, document
+        ):
+            # The stored PDF no longer matches the order; render uncertified
+            # rather than stream a stale certified document.
+            return None
+        return document.pdf_attachment_id
 
     def _l10n_pt_check_order_cancellation(self):
         """Prevent native cancellation while any issued row is still active."""
