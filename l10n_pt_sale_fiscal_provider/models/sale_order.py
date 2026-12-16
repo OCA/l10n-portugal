@@ -391,6 +391,8 @@ class SaleOrder(models.Model):
         "l10n_pt_sale_document_ids.payload_hash",
         "state",
         "order_line",
+        "client_order_ref",
+        "partner_invoice_id",
         "l10n_pt_sale_provider_id.active",
         "l10n_pt_sale_provider_id.code",
         "company_id.account_fiscal_country_id.code",
