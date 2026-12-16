@@ -1,3 +1,4 @@
+from . import ir_actions_report
 from . import l10n_pt_fiscal_document
 from . import l10n_pt_fiscal_provider
 from . import res_company

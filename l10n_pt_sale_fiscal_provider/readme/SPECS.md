@@ -7,28 +7,32 @@
 ## Contract
 
 - Managers configure a provider per Portuguese fiscal company. No provider
-  means ordinary Sales behavior. Sales confirmation, emailing, and native
-  reports do not issue or cancel fiscal documents.
-- On the fiscal tab, select a type and explicitly issue it. OR (quotation)
-  is for draft/sent quotations, PF (proforma) for draft/sent/confirmed
-  orders, and NE (order note) only for confirmed orders. Cancelled orders
-  cannot issue. Adapters advertise which types they can issue. An unsupported
-  type stops before any provider request.
-- Issue one active document per type per order; explicit cancellation enables
-  a replacement. Fiscal Documents lists both active and annulled entries.
+  means ordinary Sales behavior. Sales confirmation and emailing do not
+  issue or cancel fiscal documents; printing a report does.
+- The document type follows the report being printed, not a stored choice:
+  the quotation report issues OR on draft/sent orders and NE once confirmed,
+  and the pro-forma report issues PF. Printing an unmapped report or state
+  issues nothing. Providers may remap a type they cannot issue (InvoiceXpress
+  maps NE to OR). Adapters advertise which types they can issue; an
+  unsupported type stops before any provider request.
+- Printing reuses the latest active document of the report's type while its
+  stored payload hash still matches the order; a changed payload issues a
+  new version automatically. Providers that cannot describe their payload
+  always reuse. The fiscal tab's Issue button always publishes a new
+  version explicitly. Fiscal Documents lists issued and annulled entries.
   A successful issue records the provider identity and number, the AT type,
-  the commercial family and the source order. The newest issued number is
-  shown on the order. Order cancellation does not silently void documents:
-  annul active documents first. An order with any fiscal history cannot be
-  deleted. Other orders and normal invoicing are unaffected.
+  the commercial family, the source order, and the payload hash. Order
+  cancellation does not silently void documents: annul active documents
+  first. An order with any fiscal history cannot be deleted. Other orders
+  and normal invoicing are unaffected.
 - Sales users must have access to the source order to read fiscal rows and
   write access to issue or annul them. Only the chosen active fiscal row is
   annulled. The reason is required and is sent to the provider before Odoo
   marks the registry row cancelled. This does not cancel the order. Do not
   display the issued PDF as the current PDF of an annulled document.
 - InvoiceXpress issues OR via `quotes` and PF via `proformas` (v2 estimates).
-  NE is not documented by InvoiceXpress and must not be mapped to another
-  fiscal type. Reuse existing company API credentials. Issue with an explicit
+  NE has no InvoiceXpress endpoint, so the adapter maps a confirmed order's
+  print to OR. Reuse existing company API credentials. Issue with an explicit
   stable order/type reference for reconciliation; do not blindly retry an
   uncertain outcome as a new fiscal document.
 - InvoiceXpress v1 scope: EUR orders and positive-quantity priced product
@@ -174,3 +178,22 @@ the separate matching-candidates hook. Keep eager PDF fetching unchanged.
   automatic matcher skips models without `l10n_pt_doc_id`, including Sales.
 - [x] Run scoped pre-commit and the registry and Sales bridge suites
   (13 tests passed).
+
+### SF-11: Report-driven document types and payload versioning
+
+**2026-12-16 decision:** Supersedes the order-level document-type selection
+and the one-active-document-per-type issuance rules.
+
+- [x] Remove `sale.order.l10n_pt_doc_type`. The fiscal document type is
+  derived from the printed report and order state: quotation report → OR
+  (draft/sent) or NE (confirmed), pro-forma report → PF. The Issue button
+  publishes a new version of the order's current-stage type.
+- [x] Printing a mapped report auto-issues the missing document and streams
+  the stored provider PDF; orders without a stored PDF render the native
+  report marked NON-CERTIFIED.
+- [x] Store `payload_hash` on each sales registry row. Printing compares
+  the provider's current payload hash with the latest active document and
+  issues a new version only when the fiscal content changed; providers
+  without payload tracking always reuse.
+- [x] InvoiceXpress maps the confirmed-order NE to OR and exposes its
+  estimate content plus invoice-address client values as the payload.

@@ -406,17 +406,20 @@ affecting the history of existing orders.</p>
 <div class="section" id="usage">
 <h2><a class="toc-backref" href="#toc-entry-2">Usage</a></h2>
 <ol class="arabic simple">
-<li>On a quotation or order, open <strong>Portugal Fiscal Document</strong> and select
-a document type. OR is available on draft or sent quotations, PF on
-draft or sent quotations and confirmed orders, and NE only on
-confirmed orders.</li>
-<li>Select <strong>Issue Legal Document</strong> and confirm. The <strong>Fiscal Documents</strong>
-smart button lists issued and annulled documents. Open a row to
-preview the provider PDF or follow the provider link, when available.
-If the PDF is not ready yet, use <strong>Retry Fiscal PDF</strong> on the active
-document. If an active document of the selected type already exists,
-use <strong>Issue Additional Document</strong> and confirm if you want to issue a
-new document without annulling the existing one.</li>
+<li>On a quotation or order, open <strong>Portugal Fiscal Document</strong>. The
+document type follows the report being printed: the quotation report
+issues an OR on draft or sent quotations and an NE on confirmed
+orders, while the pro-forma report issues a PF. Printing a report
+issues the matching document when none exists and serves its
+certified PDF; reprinting an unchanged order reuses the stored
+document.</li>
+<li>When the order changes after issuance, printing issues a new document
+version automatically. To publish a new version without printing,
+select <strong>Issue Fiscal Document</strong> and confirm; every call consumes a
+new provider document number. The <strong>Fiscal Documents</strong> smart button
+lists issued and annulled documents. Open a row to preview the
+provider PDF or follow the provider link, when available. If the PDF
+is not ready yet, use <strong>Retry Fiscal PDF</strong> on the active document.</li>
 <li>To annul an active document, open its row, select <strong>Annul Fiscal
 Document</strong>, and enter a reason. This uses the provider that issued
 the document, even if the company no longer selects that provider. It
@@ -424,8 +427,7 @@ does not cancel the order. The reason, user, and time of annulment
 are shown on that document’s row.</li>
 </ol>
 <p>Annul any active fiscal documents before cancelling an order. Orders
-with fiscal history cannot be deleted. Confirming, emailing, or printing
-a normal quotation or order does not issue a fiscal document.</p>
+with fiscal history cannot be deleted.</p>
 </div>
 <div class="section" id="bug-tracker">
 <h2><a class="toc-backref" href="#toc-entry-3">Bug Tracker</a></h2>

@@ -16,6 +16,7 @@
         "security/ir.access.csv",
         "views/res_config_settings_views.xml",
         "views/sale_order_views.xml",
+        "views/report_sale_order.xml",
         "wizard/l10n_pt_sale_fiscal_cancel_views.xml",
         "views/l10n_pt_fiscal_document_views.xml",
     ],

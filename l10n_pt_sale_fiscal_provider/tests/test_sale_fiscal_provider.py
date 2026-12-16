@@ -40,6 +40,7 @@ class TestSaleFiscalProvider(TransactionCase):
         self.issue = Mock(side_effect=self._issued_values)
         self.void = Mock(return_value=None)
         self.pdf = Mock(return_value=None)
+        self.payload = Mock(side_effect=self._payload)
         self.enterContext(
             patch.multiple(
                 type(providers),
@@ -48,13 +49,14 @@ class TestSaleFiscalProvider(TransactionCase):
                 _issue_sale_fiscal_document=self.issue,
                 _void_sale_fiscal_document=self.void,
                 _get_fiscal_document_pdf=self.pdf,
+                _get_sale_payload=self.payload,
             )
         )
 
-    def test_issue_quotation_and_reject_duplicate(self):
-        """A salesperson issues an OR on a quotation, but cannot issue it twice."""
-        order = self._order("OR")
-        order.action_l10n_pt_issue_document()
+    def test_print_quotation_issues_or_and_reuses_it(self):
+        """Printing a quotation issues an OR once; reprinting reuses it."""
+        order = self._order()
+        self._print(order)
 
         document = self._history(order)
         self.assertEqual(order.state, "draft")
@@ -71,68 +73,62 @@ class TestSaleFiscalProvider(TransactionCase):
         self.assertEqual(document.referencia_externa, f"{order.name}-OR")
         self.assertEqual(document.currency_id, order.currency_id)
         self.assertEqual(document.amount_total, order.amount_total)
+        self.assertTrue(document.payload_hash)
 
-        with self.assertRaises(UserError):
-            order.action_l10n_pt_issue_document()
-        self.issue.assert_called_once_with(order)
+        self._print(order)
+        self.issue.assert_called_once()
         self.assertEqual(self._history(order), document)
 
-    def test_deliberate_additional_same_type_can_be_annulled_independently(self):
-        """A salesperson can deliberately add a second OR and annul only the first."""
-        order = self._order("OR")
-        order.action_l10n_pt_issue_document()
-        first = self._history(order)
-        order.action_l10n_pt_issue_additional_document()
-
-        quotations = self._history(order)
-        self.assertCountEqual(quotations.mapped("doc_type"), ["OR", "OR"])
-        self.assertEqual(quotations.mapped("state"), ["done", "done"])
-        second = quotations - first
-        self.assertNotEqual(first.id, second.id)
-        self.assertNotEqual(first.remote_id, second.remote_id)
-
-        reason = "The first quotation is no longer needed"
-        self._cancel_wizard(first, reason).action_confirm()
-        self.void.assert_called_once_with(order, first, reason)
-        self.assertEqual(first.state, "cancel")
-        self.assertEqual(second.state, "done")
-
+    def test_print_confirmed_order_issues_ne_and_proforma_issues_pf(self):
+        """The confirmed order print is an NE; the pro-forma print is a PF."""
+        order = self._order()
         order.action_confirm()
-        order.l10n_pt_doc_type = "PF"
-        order.action_l10n_pt_issue_document()
-        history = self._history(order)
-        self.assertCountEqual(
-            [(document.doc_type, document.state) for document in history],
-            [("OR", "cancel"), ("OR", "done"), ("PF", "done")],
-        )
+        self.assertFalse(self._history(order))
 
-    def test_confirm_then_issue_order_note_and_proforma(self):
-        """Confirmation itself issues nothing; confirmed orders can issue NE and PF."""
-        order = self._order("NE")
-        with self.assertRaises(UserError):
-            order.action_l10n_pt_issue_document()
-        self.issue.assert_not_called()
-
-        order.action_confirm()
-        self.issue.assert_not_called()
-        self.void.assert_not_called()
-        self.pdf.assert_not_called()
-
-        order.action_l10n_pt_issue_document()
-        order.l10n_pt_doc_type = "PF"
-        order.action_l10n_pt_issue_document()
+        self._print(order)
+        self._print(order, "sale.action_report_pro_forma_invoice")
 
         self.assertEqual(order.state, "sale")
         self.assertEqual(self.issue.call_count, 2)
         self.assertCountEqual(self._history(order).mapped("doc_type"), ["NE", "PF"])
 
+    def test_issue_button_publishes_a_new_version(self):
+        """The fiscal button always issues a new document number."""
+        order = self._order()
+        self._print(order)
+        first = self._history(order)
+
+        order.action_l10n_pt_issue_document()
+        order.action_l10n_pt_issue_document()
+
+        documents = self._history(order)
+        self.assertEqual(len(documents), 3)
+        self.assertEqual(documents.mapped("doc_type"), ["OR", "OR", "OR"])
+        self.assertEqual(documents.mapped("state"), ["done"] * 3)
+        self.assertEqual(len(set(documents.mapped("remote_id"))), 3)
+        self.assertNotIn(first, documents - first)
+
+    def test_changed_payload_reissues_on_print(self):
+        """Editing the order after issuance makes the next print issue anew."""
+        order = self._order()
+        self._print(order)
+        first = self._history(order)
+
+        line = order.order_line.filtered(lambda l: not l.display_type)[:1]
+        line.price_unit = 150
+        self._print(order)
+
+        documents = self._history(order)
+        self.assertEqual(len(documents), 2)
+        self.assertNotEqual(documents[0].payload_hash, documents[1].payload_hash)
+        self.assertIn(first, documents)
+
     def test_annulment_requires_reason_and_remote_success(self):
         """Only the selected document is annulled, and the same type may be reissued."""
-        order = self._order("OR")
-        order.action_l10n_pt_issue_document()
+        order = self._order()
+        self._print(order)
         quotation = self._history(order)
-        order.l10n_pt_doc_type = "PF"
-        order.action_l10n_pt_issue_document()
+        self._print(order, "sale.action_report_pro_forma_invoice")
         proforma = self._history(order) - quotation
 
         blank_reason_wizard = self._cancel_wizard(quotation, "   ")
@@ -161,8 +157,7 @@ class TestSaleFiscalProvider(TransactionCase):
         self.assertEqual(proforma.state, "done")
         self.assertEqual(order.state, "draft")
 
-        order.l10n_pt_doc_type = "OR"
-        order.action_l10n_pt_issue_document()
+        self._print(order)
         history = self._history(order)
         replacement = history - quotation - proforma
         self.assertEqual(replacement.doc_type, "OR")
@@ -171,8 +166,8 @@ class TestSaleFiscalProvider(TransactionCase):
 
     def test_sale_cancellation_requires_prior_annulment(self):
         """The salesperson annuls the live OR before using normal Sales cancellation."""
-        order = self._order("OR")
-        order.action_l10n_pt_issue_document()
+        order = self._order()
+        self._print(order)
         document = self._history(order)
         self.issue.reset_mock()
         self.pdf.reset_mock()
@@ -200,11 +195,11 @@ class TestSaleFiscalProvider(TransactionCase):
 
     def test_annulled_history_still_prevents_deletion(self):
         """An otherwise deletable quotation remains protected after annulment."""
-        disposable = self._order("OR")
+        disposable = self._order()
         disposable.unlink()
 
-        order = self._order("OR")
-        order.action_l10n_pt_issue_document()
+        order = self._order()
+        self._print(order)
         document = self._history(order)
         self._cancel_wizard(document, "No longer needed").action_confirm()
         self.assertEqual(document.state, "cancel")
@@ -222,12 +217,12 @@ class TestSaleFiscalProvider(TransactionCase):
             company_id=self.company.id,
             company_ids=[Command.set(self.company.ids)],
         )
-        order = self._order("OR")
+        order = self._order()
         with self.assertRaises(AccessError):
             order.with_user(other).action_l10n_pt_issue_document()
         self.issue.assert_not_called()
 
-        order.action_l10n_pt_issue_document()
+        self._print(order)
         document = self._history(order)
         self.assertFalse(
             self.documents.with_user(other).search([("id", "=", document.id)])
@@ -239,13 +234,12 @@ class TestSaleFiscalProvider(TransactionCase):
         self.void.assert_not_called()
         self.assertEqual(document.state, "done")
 
-    def _order(self, doc_type):
+    def _order(self):
         return self.env["sale.order"].create(
             {
                 "company_id": self.company.id,
                 "partner_id": self.partner.id,
                 "user_id": self.env.user.id,
-                "l10n_pt_doc_type": doc_type,
                 "order_line": [
                     Command.create(
                         {
@@ -257,6 +251,11 @@ class TestSaleFiscalProvider(TransactionCase):
                 ],
             }
         )
+
+    def _print(self, order, report_xmlid="sale.action_report_saleorder"):
+        """Render the sale report the way the Print menu does."""
+        report = self.env.ref(report_xmlid)
+        report._render_qweb_pdf(report.report_name, order.ids)
 
     def _history(self, order):
         action = order.action_view_l10n_pt_fiscal_documents()
@@ -273,13 +272,27 @@ class TestSaleFiscalProvider(TransactionCase):
             {"fiscal_document_id": document.id, "reason": reason}
         )
 
-    def _issued_values(self, order):
+    def _payload(self, order, doc_type):
+        return {
+            "doc_type": doc_type,
+            "lines": [
+                (
+                    line.product_id.id,
+                    line.product_uom_qty,
+                    line.price_unit,
+                    line.discount,
+                )
+                for line in order.order_line
+            ],
+        }
+
+    def _issued_values(self, order, doc_type):
         number = self.issue.call_count
         return {
             "remote_id": str(number),
-            "name": f"{order.l10n_pt_doc_type} TEST/{number}",
+            "name": f"{doc_type} TEST/{number}",
             "date": fields.Date.today(),
             "atcud": f"TESTATCUD-{number}",
             "preview_url": "https://example.invalid/fiscal/test",
-            "referencia_externa": f"{order.name}-{order.l10n_pt_doc_type}",
+            "referencia_externa": f"{order.name}-{doc_type}",
         }

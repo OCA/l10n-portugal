@@ -30,6 +30,12 @@ class L10nPtFiscalDocument(models.Model):
     l10n_pt_sale_cancelled_date = fields.Datetime(
         string="Annulled On", readonly=True, copy=False
     )
+    payload_hash = fields.Char(
+        readonly=True,
+        copy=False,
+        help="Hash of the fiscal payload issued for this document; a "
+        "changed order payload means the stored PDF is stale.",
+    )
 
     @api.model
     def _select_related_ref_models(self):
