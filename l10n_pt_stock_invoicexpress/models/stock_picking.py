@@ -10,20 +10,18 @@ from .l10n_pt_fiscal_provider_invoicexpress import TRANSPORT_DOC_TYPES
 class StockPicking(models.Model):
     _inherit = "stock.picking"
 
-    invoicexpress_transport_date = fields.Datetime(
-        string="InvX Transport Document Date",
-        help="Date for the InvoiceXpress transport document. "
-        "If not set, the shipping date will be used.",
-        copy=False,
-    )
     l10npt_transport_doc_due_date = fields.Date(
         "Transport Doc. Validity",
         compute="_compute_l10npt_transport_doc_due_date",
         store=True,
         readonly=False,
     )
-    invoicexpress_provider_code = fields.Selection(
-        related="l10n_pt_doc_effective_provider_id.code"
+    # Char mirror of the effective provider code: a related field cannot
+    # depend on the non-stored l10n_pt_doc_effective_provider_id (no
+    # recompute domain), so this is a plain compute for the view's
+    # provider-page visibility check.
+    invoicexpress_provider_code = fields.Char(
+        compute="_compute_invoicexpress_provider_code"
     )
 
     # Transport documents are domestic PT documents: a picking for a
@@ -54,6 +52,13 @@ class StockPicking(models.Model):
                 doc.scheduled_date, days=7
             )
 
+    @api.depends("l10n_pt_doc_effective_provider_id")
+    def _compute_invoicexpress_provider_code(self):
+        for picking in self:
+            picking.invoicexpress_provider_code = (
+                picking.l10n_pt_doc_effective_provider_id.code
+            )
+
     def _prepare_invoicexpress_lines(self):
         lines = self.move_ids.filtered("quantity")
         # Ensure Taxes are created on InvoiceXpress
@@ -62,24 +67,58 @@ class StockPicking(models.Model):
         )
         return [line._prepare_invoicexpress_line_vals() for line in lines]
 
+    def _invoicexpress_address_partners(self):
+        """(sender, receiver) partners for the transport document."""
+        self.ensure_one()
+        warehouse_partner = self.picking_type_id.warehouse_id.partner_id
+        if self.location_id.usage == "internal":  # Outgoing
+            return warehouse_partner, self.partner_id
+        if self.location_dest_id.usage == "internal":  # Incoming => Return
+            return self.partner_id, warehouse_partner
+        return warehouse_partner, self.partner_id
+
+    def _validate_invoicexpress_addresses(self):
+        """Both ends of a transport document need a complete address.
+
+        InvoiceXpress rejects the document when ``address_from`` or
+        ``address_to`` lacks the street, city, ZIP or country — better
+        to name the gap here than surface the API's 422.
+        """
+        self.ensure_one()
+        required = {
+            "street": self.env._("street"),
+            "city": self.env._("city"),
+            "zip": self.env._("ZIP"),
+            "country_id": self.env._("country"),
+        }
+        for role, partner in zip(
+            (self.env._("sender"), self.env._("receiver")),
+            self._invoicexpress_address_partners(),
+            strict=True,
+        ):
+            missing = [label for field, label in required.items() if not partner[field]]
+            if missing:
+                raise exceptions.UserError(
+                    self.env._(
+                        "The %(role)s address of %(partner)s is missing "
+                        "%(fields)s — InvoiceXpress requires a complete "
+                        "address on both ends of the transport document.",
+                        role=role,
+                        partner=partner.display_name,
+                        fields=", ".join(missing),
+                    )
+                )
+
     def _prepare_invoicexpress_vals(self):
         self.ensure_one()
         exempt_code = self._validate_invoicexpress_tax_exemption()
         doctype = self._invoicexpress_doctype()
-        shipping_date = self.invoicexpress_transport_date or fields.Datetime.add(
+        shipping_date = self.l10n_pt_doc_date or fields.Datetime.add(
             fields.Datetime.now(), minutes=5
         )
         customer = self.partner_id.commercial_partner_id
         customer_vals = customer.set_invoicexpress_contact(journal=self.picking_type_id)
-        if self.location_id.usage == "internal":  # Outgoing
-            address_from = self.picking_type_id.warehouse_id.partner_id
-            address_to = self.partner_id
-        elif self.location_dest_id.usage == "internal":  # Incoming => Return
-            address_from = self.partner_id
-            address_to = self.picking_type_id.warehouse_id.partner_id
-        else:
-            address_from = self.picking_type_id.warehouse_id.partner_id
-            address_to = self.partner_id
+        address_from, address_to = self._invoicexpress_address_partners()
         addr_from_vals = address_from._prepare_invoicexpress_shipping_vals()
         addr_to_vals = address_to._prepare_invoicexpress_shipping_vals()
 

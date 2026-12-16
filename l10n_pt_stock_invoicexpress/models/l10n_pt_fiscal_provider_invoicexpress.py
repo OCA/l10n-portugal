@@ -87,6 +87,7 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
                 )
             )
         document._validate_invoicexpress_tax_exemption()
+        document._validate_invoicexpress_addresses()
 
     def _create_fiscal_document(self, document):
         if self.code != "invoicexpress":
@@ -203,59 +204,49 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
             return
         config = picking.picking_type_id
         for fiscal_document in documents.sorted("id"):
-            doctype = TRANSPORT_DOC_TYPES.get(fiscal_document.doc_type)
-            if not doctype:
-                continue
-            remote_id = fiscal_document.remote_id
-            detail = self._call(
-                config,
-                f"{doctype}s/{remote_id}.json",
-                "GET",
-                raise_errors=False,
-            )
-            if detail.status_code == 200:
-                try:
-                    state = detail.json().get(doctype, {}).get("state")
-                except ValueError:
-                    state = None
-                if state == "annulled":
-                    fiscal_document.action_cancel()
-                    continue
-            self._call(
-                config,
-                f"{doctype}s/{remote_id}/change-state.json",
-                "PUT",
-                payload={doctype: {"state": "annulled"}},
-            )
-            fiscal_document.action_cancel()
+            self._annul_transport_document(config, fiscal_document)
 
-    def _get_fiscal_document_pdf(self, document):
+    def _cancel_fiscal_document_row(self, fiscal_document):
         if self.code != "invoicexpress":
-            return super()._get_fiscal_document_pdf(document)
+            return super()._cancel_fiscal_document_row(fiscal_document)
+        picking = fiscal_document.related_ref
+        if not picking or picking._name != "stock.picking":
+            return super()._cancel_fiscal_document_row(fiscal_document)
+        self._annul_transport_document(picking.picking_type_id, fiscal_document)
+
+    def _annul_transport_document(self, config, fiscal_document):
+        """Void one transport document on InvoiceXpress; idempotent.
+
+        Guide documents only transition ``final`` → ``canceled`` through
+        ``change-state``; the reason is mandatory, like on invoices.
+        """
+        doctype = TRANSPORT_DOC_TYPES.get(fiscal_document.doc_type)
+        remote_id = fiscal_document.remote_id
+        if not doctype or not remote_id:
+            return
+        if self._remote_document_status(config, doctype, remote_id) == "canceled":
+            fiscal_document.action_cancel()
+            return
+        reason = self._l10n_pt_cancel_reason()
+        self._call(
+            config,
+            f"{doctype}s/{remote_id}/change-state.json",
+            "PUT",
+            payload={doctype: {"state": "canceled", "message": reason}},
+        )
+        fiscal_document.action_cancel()
+
+    def _get_fiscal_document_pdf(self, document, remote_id=None):
+        if self.code != "invoicexpress":
+            return super()._get_fiscal_document_pdf(document, remote_id=remote_id)
         if document._name != "stock.picking":
-            return super()._get_fiscal_document_pdf(document)
+            return super()._get_fiscal_document_pdf(document, remote_id=remote_id)
         picking = document
         picking.ensure_one()
         picking.check_access("read")
-        if picking.l10n_pt_doc_provider_id != self or not picking.l10n_pt_doc_id:
+        remote_id = remote_id or picking.l10n_pt_doc_id
+        if picking.l10n_pt_doc_provider_id != self or not remote_id:
             return
-        doc_type = self._transport_document_type(picking)
-        if not doc_type:
+        if not self._transport_document_type(picking):
             return
-        doctype = TRANSPORT_DOC_TYPES[doc_type]
-        try:
-            response = self._call(
-                picking.picking_type_id,
-                f"{doctype}s/{picking.l10n_pt_doc_id}.pdf",
-                "GET",
-                raise_errors=False,
-            )
-        except Exception:
-            _logger.info(
-                "InvoiceXpress transport document %s PDF unavailable",
-                picking.l10n_pt_doc_id,
-                exc_info=True,
-            )
-            return
-        if response.status_code == 200 and isinstance(response.content, bytes):
-            return response.content
+        return self._fetch_document_pdf(picking.picking_type_id, remote_id)

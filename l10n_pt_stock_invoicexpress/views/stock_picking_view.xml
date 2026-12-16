@@ -8,18 +8,21 @@
             ref="l10n_pt_stock_fiscal_provider.view_picking_form"
         />
         <field name="arch" type="xml">
-            <xpath expr="//page[@name='l10n_pt_fiscal_document']" position="after">
-                <page
-                    name="invoicexpress"
+            <!-- Provider-specific settings live as a section inside the
+                 fiscal page, not a sibling tab: the document date is
+                 the generic l10n_pt_doc_date in the Document group. -->
+            <xpath
+                expr="//page[@name='l10n_pt_fiscal_document']/group[@name='l10n_pt_fiscal_document_group']"
+                position="after"
+            >
+                <group
                     string="InvoiceXpress"
+                    name="invoicexpress"
                     invisible="invoicexpress_provider_code != 'invoicexpress'"
                 >
                     <field name="invoicexpress_provider_code" invisible="1" />
-                    <group>
-                        <field name="invoicexpress_transport_date" />
-                        <field name="l10npt_transport_doc_due_date" />
-                    </group>
-                </page>
+                    <field name="l10npt_transport_doc_due_date" />
+                </group>
             </xpath>
         </field>
     </record>

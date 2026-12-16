@@ -40,6 +40,9 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
                     "lot_stock_id": stock_location.id,
                 }
             )
+        # Transport documents require a complete address on both ends;
+        # the shared customer fixture only carries city/ZIP/country.
+        self.partnerA.street = "Rua do Ouro, 1"
         # Setup defaults for Operation Types
         self.warehouse.company_id._update_default_doctype()
         self.warehouse.out_type_id.write(
@@ -240,6 +243,63 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         invoice = sale_order.invoice_ids
         self.assertEqual(len(invoice), 1)
         self.assertEqual(invoice.invoicexpress_tax_exemption, "M07")
+
+    @patch("requests.request")
+    def test_160_cancel_fiscal_document_row_voids_only_that_document(
+        self, mock_request
+    ):
+        """Anular on a fiscal document registry row voids that transport
+        document on InvoiceXpress; sibling documents of the same picking
+        stay issued."""
+        mock_request.side_effect = mock_request_side_effect
+        product, _tax = self._create_exempt_product()
+        picking = self._create_picking(product)
+        picking.button_validate()
+        document = self.env["l10n_pt.fiscal.document"].search(
+            [("related_ref", "=", f"stock.picking,{picking.id}")], limit=1
+        )
+        self.assertEqual(document.state, "done")
+        # A second issued document on the same picking (e.g. a reissued
+        # guide) must survive the row-level annulment.
+        sibling = (
+            self.env["l10n_pt.fiscal.document"]
+            .sudo()
+            ._register_document(
+                {
+                    "provider": "invoicexpress",
+                    "company_id": self.company.id,
+                    "doc_type": "GT",
+                    "document_kind": "transport",
+                    "remote_id": "99999999",
+                    "currency_id": self.company.currency_id.id,
+                },
+                source=picking,
+            )
+        )
+
+        mock_request.reset_mock()
+        document.cancel_reason = "Emitida por engano"
+        document.action_l10n_pt_cancel_document()
+
+        void_calls = [
+            call
+            for call in mock_request.call_args_list
+            if call.args[0] == "PUT" and "change-state.json" in call.args[1]
+        ]
+        self.assertEqual(len(void_calls), 1)
+        self.assertIn(
+            f"/transports/{document.remote_id}/change-state.json",
+            void_calls[0].args[1],
+        )
+        # Guide documents cancel with state "canceled" plus a mandatory
+        # reason — "annulled" is rejected by the API (CantHandle).
+        payload = json.loads(void_calls[0].kwargs["data"])["transport"]
+        self.assertEqual(payload["state"], "canceled")
+        self.assertEqual(payload["message"], "Emitida por engano")
+        document.invalidate_recordset()
+        sibling.invalidate_recordset()
+        self.assertEqual(document.state, "cancel")
+        self.assertEqual(sibling.state, "done")
 
     def _transport_payload(self, mock_request):
         call = next(

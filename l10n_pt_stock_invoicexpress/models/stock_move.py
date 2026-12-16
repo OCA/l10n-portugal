@@ -49,7 +49,7 @@ class StockMove(models.Model):
         # Build description
         description = self.description_picking or self.product_id.name or ""
         if self.picking_id.picking_type_id.invoicexpress_include_uom:
-            description = f"{description} ({self.product_uom.name})"
+            description = f"{description} ({self.uom_id.name})"
 
         return {
             "name": self.product_id.default_code or self.product_id.display_name,
