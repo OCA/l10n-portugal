@@ -5,6 +5,43 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form" />
         <field name="arch" type="xml">
+            <xpath expr="//button[@id='send_proforma_primary']" position="attributes">
+                <attribute
+                    name="invisible"
+                    add="l10n_pt_sale_provider_id and not l10n_pt_proforma_current"
+                    separator=" or "
+                />
+            </xpath>
+            <xpath expr="//button[@id='send_proforma_primary']" position="after">
+                <field name="l10n_pt_proforma_current" invisible="1" />
+                <field name="l10n_pt_can_issue_proforma" invisible="1" />
+                <button
+                    string="Issue Proforma"
+                    name="action_l10n_pt_issue_proforma"
+                    type="object"
+                    class="btn-primary"
+                    groups="sale.group_proforma_sales"
+                    confirm="Issue a new pro-forma fiscal document for this order? A new document number is consumed."
+                    invisible="state != 'draft' or invoice_count &gt;= 1 or not l10n_pt_can_issue_proforma or l10n_pt_proforma_current"
+                />
+            </xpath>
+            <xpath expr="//button[@id='send_proforma']" position="attributes">
+                <attribute
+                    name="invisible"
+                    add="l10n_pt_sale_provider_id and not l10n_pt_proforma_current"
+                    separator=" or "
+                />
+            </xpath>
+            <xpath expr="//button[@id='send_proforma']" position="after">
+                <button
+                    string="Issue Proforma"
+                    name="action_l10n_pt_issue_proforma"
+                    type="object"
+                    groups="sale.group_proforma_sales"
+                    confirm="Issue a new pro-forma fiscal document for this order? A new document number is consumed."
+                    invisible="state == 'draft' or invoice_count &gt;= 1 or not l10n_pt_can_issue_proforma or l10n_pt_proforma_current"
+                />
+            </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button
                     name="action_view_l10n_pt_fiscal_documents"

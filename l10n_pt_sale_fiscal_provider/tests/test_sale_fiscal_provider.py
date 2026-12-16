@@ -123,6 +123,25 @@ class TestSaleFiscalProvider(TransactionCase):
         self.assertNotEqual(documents[0].payload_hash, documents[1].payload_hash)
         self.assertIn(first, documents)
 
+    def test_proforma_send_requires_a_current_issued_proforma(self):
+        """Sending a proforma needs an issued one; editing the order revokes it."""
+        order = self._order()
+        self.assertTrue(order.l10n_pt_can_issue_proforma)
+        self.assertFalse(order.l10n_pt_proforma_current)
+
+        order.action_l10n_pt_issue_proforma()
+
+        self.assertEqual(self._history(order).doc_type, "PF")
+        self.assertTrue(order.l10n_pt_proforma_current)
+
+        line = order.order_line.filtered(lambda l: not l.display_type)[:1]
+        order.write({"order_line": [Command.update(line.id, {"price_unit": 150})]})
+        self.assertFalse(order.l10n_pt_proforma_current)
+
+        order.action_l10n_pt_issue_proforma()
+        self.assertTrue(order.l10n_pt_proforma_current)
+        self.assertEqual(len(self._history(order)), 2)
+
     def test_annulment_requires_reason_and_remote_success(self):
         """Only the selected document is annulled, and the same type may be reissued."""
         order = self._order()

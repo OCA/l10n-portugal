@@ -425,6 +425,11 @@ Document</strong>, and enter a reason. This uses the provider that issued
 the document, even if the company no longer selects that provider. It
 does not cancel the order. The reason, user, and time of annulment
 are shown on that document’s row.</li>
+<li>Sending a pro-forma is a two-step flow when a provider is configured:
+<strong>Issue Proforma</strong> first creates the PF fiscal document, and only
+then is <strong>Send PRO FORMA Invoice</strong> available. Editing the order after
+issuance invalidates the pro-forma, and a new one must be issued
+before sending.</li>
 </ol>
 <p>Annul any active fiscal documents before cancelling an order. Orders
 with fiscal history cannot be deleted.</p>

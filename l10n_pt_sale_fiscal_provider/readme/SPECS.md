@@ -197,3 +197,16 @@ and the one-active-document-per-type issuance rules.
   without payload tracking always reuse.
 - [x] InvoiceXpress maps the confirmed-order NE to OR and exposes its
   estimate content plus invoice-address client values as the payload.
+
+### SF-12: Two-step pro-forma sending
+
+**2026-12-16 decision:** Sending a pro-forma requires a fiscal document
+issued beforehand; the report keeps auto-issuing when printed directly.
+
+- [x] `l10n_pt_proforma_current` is true while an active PF document's
+  payload hash matches the order; editing the order revokes it.
+- [x] `l10n_pt_can_issue_proforma` mirrors the issuance availability
+  checks for the PF type.
+- [x] The core *Send PRO FORMA Invoice* buttons hide while a provider is
+  configured and no current PF exists; an *Issue Proforma* button takes
+  their place and issues the PF document explicitly.

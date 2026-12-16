@@ -40,6 +40,13 @@ class SaleOrder(models.Model):
     l10n_pt_can_issue_document = fields.Boolean(compute="_compute_l10n_pt_can_issue")
     l10n_pt_doc_type_supported = fields.Boolean(compute="_compute_l10n_pt_can_issue")
     l10n_pt_pdf_uncertified = fields.Boolean(compute="_compute_l10n_pt_pdf_uncertified")
+    l10n_pt_proforma_current = fields.Boolean(
+        compute="_compute_l10n_pt_proforma_info",
+        help="An active pro-forma fiscal document matches the order payload.",
+    )
+    l10n_pt_can_issue_proforma = fields.Boolean(
+        compute="_compute_l10n_pt_proforma_info"
+    )
 
     def write(self, vals):
         if vals.get("state") == "cancel":
@@ -99,6 +106,24 @@ class SaleOrder(models.Model):
             raise exceptions.UserError(
                 self.env._(
                     "No fiscal document type is available for this order's state."
+                )
+            )
+        self._l10n_pt_issue_sale_document(doc_type)
+        return True
+
+    def action_l10n_pt_issue_proforma(self):
+        """Issue the pro-forma fiscal document backing the PRO FORMA send."""
+        self.ensure_one()
+        provider = self.company_id.l10n_pt_sale_provider_id
+        doc_type = (
+            provider._get_sale_document_type(self, _PROFORMA_REPORT)
+            if provider
+            else False
+        )
+        if not doc_type:
+            raise exceptions.UserError(
+                self.env._(
+                    "No pro-forma document type is available for this order's state."
                 )
             )
         self._l10n_pt_issue_sale_document(doc_type)
@@ -205,9 +230,7 @@ class SaleOrder(models.Model):
             # Another request holds the order lock, most likely issuing
             # this very document right now. Printing must not fail for
             # that; the next print reuses or reissues as needed.
-            _logger.info(
-                "Skipping fiscal issuance for locked sale order %s", self.id
-            )
+            _logger.info("Skipping fiscal issuance for locked sale order %s", self.id)
             return False
 
     def _l10n_pt_issue_sale_document(self, doc_type):
@@ -359,6 +382,38 @@ class SaleOrder(models.Model):
                 provider.active
                 and order.company_id.account_fiscal_country_id.code == "PT"
                 and order.l10n_pt_doc_type_supported
+                and provider._is_available(order)
+            )
+
+    @api.depends(
+        "l10n_pt_sale_document_ids.state",
+        "l10n_pt_sale_document_ids.doc_type",
+        "l10n_pt_sale_document_ids.payload_hash",
+        "state",
+        "order_line",
+        "l10n_pt_sale_provider_id.active",
+        "l10n_pt_sale_provider_id.code",
+        "company_id.account_fiscal_country_id.code",
+    )
+    def _compute_l10n_pt_proforma_info(self):
+        for order in self:
+            provider = order.l10n_pt_sale_provider_id
+            document = order._l10n_pt_active_sale_document("PF") if provider else False
+            order.l10n_pt_proforma_current = bool(
+                provider
+                and document
+                and order._l10n_pt_sale_payload_matches(provider, "PF", document)
+            )
+            doc_type = (
+                provider._get_sale_document_type(order, _PROFORMA_REPORT)
+                if provider
+                else False
+            )
+            order.l10n_pt_can_issue_proforma = bool(
+                provider.active
+                and order.company_id.account_fiscal_country_id.code == "PT"
+                and doc_type
+                and doc_type in provider._get_sale_document_types(order)
                 and provider._is_available(order)
             )
 
