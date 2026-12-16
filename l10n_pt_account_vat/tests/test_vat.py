@@ -9,7 +9,16 @@ class TestVATPT(common.TransactionCase):
     def setUp(self):
         super().setUp()
         Journal = self.env["account.journal"]
-        self.sale_journals = Journal.search([("type", "=", "sale")])
+        # Dedicated journal: existing ones may carry a fiscal provider
+        # whose issuance would fire on post.
+        self.sale_journal = Journal.create(
+            {
+                "name": "Customer Invoices",
+                "type": "sale",
+                "code": "CSINV",
+                "company_id": self.env.company.id,
+            }
+        )
         self.AccountMove = self.env["account.move"]
         self.ResPartner = self.env["res.partner"]
         self.pt_country = self.env.ref("base.pt")
@@ -52,6 +61,7 @@ class TestVATPT(common.TransactionCase):
             {
                 "move_type": "out_invoice",
                 "partner_id": self.partnerA.id,
+                "journal_id": self.sale_journal.id,
                 "invoice_date": fields.Date.today(),
                 "invoice_line_ids": [
                     (
