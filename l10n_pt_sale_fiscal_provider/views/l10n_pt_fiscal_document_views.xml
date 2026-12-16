@@ -8,14 +8,20 @@
             ref="l10n_pt_fiscal_document.l10n_pt_fiscal_document_view_form"
         />
         <field name="arch" type="xml">
-            <xpath expr="//header/button[@name='action_cancel']" position="attributes">
+            <xpath
+                expr="//header/button[@name='action_l10n_pt_cancel_document']"
+                position="attributes"
+            >
                 <attribute
                     name="invisible"
                     add="l10n_pt_sale_order_id"
                     separator=" or "
                 />
             </xpath>
-            <xpath expr="//header/button[@name='action_cancel']" position="after">
+            <xpath
+                expr="//header/button[@name='action_l10n_pt_cancel_document']"
+                position="after"
+            >
                 <field name="l10n_pt_sale_order_id" invisible="1" />
                 <button
                     name="action_l10n_pt_open_sale_cancel"
