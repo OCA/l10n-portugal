@@ -375,12 +375,12 @@ ul.auto-toc {
 !! source digest: sha256:bde2828e591047d082bf46b8d4cd24d4bc798ad07f1ec1d3cf691aa0ec4ad21d
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! -->
 <p><a class="reference external image-reference" href="https://odoo-community.org/page/development-status"><img alt="Alpha" src="https://img.shields.io/badge/maturity-Alpha-red.png" /></a> <a class="reference external image-reference" href="http://www.gnu.org/licenses/agpl-3.0-standalone.html"><img alt="License: AGPL-3" src="https://img.shields.io/badge/license-AGPL--3-blue.png" /></a> <a class="reference external image-reference" href="https://github.com/OCA/l10n-portugal/tree/20.0/l10n_pt_sale_invoicexpress"><img alt="OCA/l10n-portugal" src="https://img.shields.io/badge/github-OCA%2Fl10n--portugal-lightgray.png?logo=github" /></a> <a class="reference external image-reference" href="https://translation.odoo-community.org/projects/l10n-portugal-20-0/l10n-portugal-20-0-l10n_pt_sale_invoicexpress"><img alt="Translate me on Weblate" src="https://img.shields.io/badge/weblate-Translate%20me-F47D42.png" /></a> <a class="reference external image-reference" href="https://runboat.odoo-community.org/builds?repo=OCA/l10n-portugal&amp;target_branch=20.0"><img alt="Try me on Runboat" src="https://img.shields.io/badge/runboat-Try%20me-875A7B.png" /></a></p>
-<p>Issue Portuguese fiscal quotations (OR) and proformas (PF) explicitly
-from Sales using InvoiceXpress. The addon reuses the company’s
-InvoiceXpress credentials and records issued and annulled documents in
-Fiscal Documents.</p>
-<p>InvoiceXpress does not document an order note (NE) endpoint, so this
-addon does not issue NE or substitute another document type for it.</p>
+<p>Issue Portuguese fiscal quotations (OR) and proformas (PF) from Sales
+using InvoiceXpress when the matching report is printed. The addon
+reuses the company’s InvoiceXpress credentials and records issued and
+annulled documents in Fiscal Documents.</p>
+<p>InvoiceXpress does not document an order note (NE) endpoint, so a
+confirmed order’s print issues an OR instead.</p>
 <div class="admonition important">
 <p class="first admonition-title">Important</p>
 <p class="last">This is an alpha version, the data model and design can change at any time without warning.
@@ -419,10 +419,13 @@ perform these operations on documents whose issuing account is unknown.</p>
 </div>
 <div class="section" id="usage">
 <h2><a class="toc-backref" href="#toc-entry-2">Usage</a></h2>
-<p>On the order’s fiscal tab, select OR for a draft or sent quotation or PF
-for a draft, sent, or confirmed order. Then explicitly issue the fiscal
-document. Confirming, emailing, or printing an ordinary sale does not
-issue one.</p>
+<p>The fiscal document type follows the report being printed: the quotation
+report issues an OR on a draft or sent quotation and, because
+InvoiceXpress has no order-note endpoint, an OR on a confirmed order as
+well; the pro-forma report issues a PF. Printing issues the document
+when none exists and reuses it while the order is unchanged. Confirming
+or emailing a sale does not issue one, and the fiscal tab’s Issue button
+always publishes a new version explicitly.</p>
 <p>The order must be in EUR. Each product line must have a positive
 quantity, a nonnegative price, a discount from 0 to 100%, and one
 percentage VAT rate. All zero-rated lines must specify the same VAT

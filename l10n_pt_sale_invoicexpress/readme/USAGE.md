@@ -1,6 +1,10 @@
-On the order's fiscal tab, select OR for a draft or sent quotation or PF for
-a draft, sent, or confirmed order. Then explicitly issue the fiscal document.
-Confirming, emailing, or printing an ordinary sale does not issue one.
+The fiscal document type follows the report being printed: the quotation
+report issues an OR on a draft or sent quotation and, because InvoiceXpress
+has no order-note endpoint, an OR on a confirmed order as well; the
+pro-forma report issues a PF. Printing issues the document when none exists
+and reuses it while the order is unchanged. Confirming or emailing a sale
+does not issue one, and the fiscal tab's Issue button always publishes a
+new version explicitly.
 
 The order must be in EUR. Each product line must have a positive quantity,
 a nonnegative price, a discount from 0 to 100%, and one percentage VAT rate.

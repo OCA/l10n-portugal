@@ -84,7 +84,7 @@ class TestSaleInvoiceXpress(TransactionCase):
 
     def test_issue_quote_and_proforma(self, request):
         """One sale can issue OR and PF via their distinct v2 estimate endpoints."""
-        order = self._order("OR")
+        order = self._order()
         self.assertIn(order.currency_id.round(order.amount_total), (269.06, 269.07))
         request.side_effect = partial(self._respond, draft_total=order.amount_total)
         references = set()
@@ -97,9 +97,10 @@ class TestSaleInvoiceXpress(TransactionCase):
                 request.reset_mock()
                 if doc_type == "PF":
                     order.action_confirm()
-                    order.l10n_pt_doc_type = doc_type
                     request.assert_not_called()
-                order.action_l10n_pt_issue_document()
+                    self._print(order, "sale.action_report_pro_forma_invoice")
+                else:
+                    order.action_l10n_pt_issue_document()
 
                 estimate_calls = self._estimate_changes(request)
                 self.assertEqual(
@@ -154,7 +155,7 @@ class TestSaleInvoiceXpress(TransactionCase):
 
     def test_draft_total_mismatch_prevents_finalization(self, request):
         """A draft with the wrong total is reported, not finalized or registered."""
-        order = self._order("OR")
+        order = self._order()
         request.side_effect = partial(self._respond, draft_total=211)
 
         with self.assertRaisesRegex(UserError, r"\b42\b"):
@@ -168,7 +169,7 @@ class TestSaleInvoiceXpress(TransactionCase):
 
     def test_lost_create_response_reports_where_to_check(self, request):
         """A lost POST response tells the user where to check before issuing again."""
-        order = self._order("OR")
+        order = self._order()
         draft_total = order.amount_total
         wire_error = "Connection dropped: api_key=do-not-display"
 
@@ -187,7 +188,7 @@ class TestSaleInvoiceXpress(TransactionCase):
 
     def test_lost_finalize_response_reports_known_draft(self, request):
         """A lost finalize response tells the user which draft to check."""
-        order = self._order("OR")
+        order = self._order()
         draft_total = order.amount_total
         wire_error = "Finalization response lost: api_key=do-not-display"
 
@@ -212,7 +213,7 @@ class TestSaleInvoiceXpress(TransactionCase):
 
     def test_same_name_client_with_other_vat_prevents_issue(self, request):
         """A code lookup must not accept a same-name client with a different VAT ID."""
-        order = self._order("OR")
+        order = self._order()
         request.side_effect = partial(
             self._respond, draft_total=order.amount_total, existing_vat="PT509442013"
         )
@@ -227,21 +228,29 @@ class TestSaleInvoiceXpress(TransactionCase):
         self.assertFalse(self._estimate_changes(request))
         self.assertFalse(self._registered_document(order, "OR"))
 
-    def test_order_note_not_supported(self, request):
-        """A confirmed NE is refused rather than sent to another estimate endpoint."""
-        order = self._order("NE")
+    def test_confirmed_order_prints_as_or(self, request):
+        """InvoiceXpress has no NE endpoint: a confirmed order issues an OR."""
+        order = self._order()
         order.action_confirm()
-        with self.assertRaises(UserError):
-            order.action_l10n_pt_issue_document()
-        request.assert_not_called()
+        request.side_effect = partial(self._respond, draft_total=order.amount_total)
+
+        self._print(order)
+
+        changes = self._estimate_changes(request)
+        self.assertEqual(
+            [change[:2] for change in changes],
+            [("POST", "/quotes.json"), ("PUT", "/quotes/42/change-state.json")],
+        )
+        document = self._registered_document(order, "OR")
+        self.assertEqual(document.state, "done")
         self.assertFalse(self._registered_document(order, "NE"))
 
     def test_annul_proforma_sends_reason(self, request):
         """The salesperson annuls the proforma via v2 without cancelling the sale."""
-        order = self._order("PF")
+        order = self._order()
         order.action_confirm()
         request.side_effect = partial(self._respond, draft_total=order.amount_total)
-        order.action_l10n_pt_issue_document()
+        self._print(order, "sale.action_report_pro_forma_invoice")
         document = self._registered_document(order, "PF")
         reason = "Customer requested different terms"
         wizard = self.env["l10n_pt.sale.fiscal.cancel"].create(
@@ -266,7 +275,7 @@ class TestSaleInvoiceXpress(TransactionCase):
 
     def test_account_switch_blocks_annulment_and_pdf_retry(self, request):
         """Changing credentials cannot operate on a document in another account."""
-        order = self._order("OR")
+        order = self._order()
         request.side_effect = partial(self._respond, draft_total=order.amount_total)
         order.action_l10n_pt_issue_document()
         document = self._registered_document(order, "OR")
@@ -287,7 +296,7 @@ class TestSaleInvoiceXpress(TransactionCase):
 
     def test_retry_pending_pdf_links_provider_attachment(self, request):
         """After a pending PDF, retry downloads and links the fiscal PDF."""
-        order = self._order("OR")
+        order = self._order()
         request.side_effect = partial(self._respond, draft_total=order.amount_total)
         order.action_l10n_pt_issue_document()
         document = self._registered_document(order, "OR")
@@ -330,7 +339,7 @@ class TestSaleInvoiceXpress(TransactionCase):
             ("zero without exemption", zero),
         ):
             with self.subTest(tax=label):
-                order = self._order("OR")
+                order = self._order()
                 order.order_line.filtered("product_id").tax_ids = taxes
                 with self.assertRaises(UserError):
                     order.action_l10n_pt_issue_document()
@@ -366,14 +375,13 @@ class TestSaleInvoiceXpress(TransactionCase):
             }
         )
 
-    def _order(self, doc_type):
+    def _order(self):
         return self.env["sale.order"].create(
             {
                 "partner_id": self.partner.id,
                 "partner_invoice_id": self.invoice_address.id,
                 "pricelist_id": self.pricelist.id,
                 "document_tax_mode": "tax_included",
-                "l10n_pt_doc_type": doc_type,
                 "order_line": [
                     Command.create({"display_type": "line_section", "name": "Scope"}),
                     Command.create(
@@ -389,6 +397,11 @@ class TestSaleInvoiceXpress(TransactionCase):
                 ],
             }
         )
+
+    def _print(self, order, report_xmlid="sale.action_report_saleorder"):
+        """Render the sale report the way the Print menu does."""
+        report = self.env.ref(report_xmlid)
+        report._render_qweb_pdf(report.report_name, order.ids)
 
     def _registered_document(self, order, doc_type):
         return self.documents.search(

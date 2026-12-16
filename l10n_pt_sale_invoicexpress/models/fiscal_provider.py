@@ -49,10 +49,24 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
             return super()._get_sale_document_types(order)
         return tuple(ESTIMATE_ENDPOINTS)
 
-    def _issue_sale_fiscal_document(self, order):
+    def _get_sale_document_type(self, order, report_name):
         if self.code != "invoicexpress" or order._name != "sale.order":
-            return super()._issue_sale_fiscal_document(order)
-        doc_type = order.l10n_pt_doc_type
+            return super()._get_sale_document_type(order, report_name)
+        doc_type = super()._get_sale_document_type(order, report_name)
+        # InvoiceXpress has no order-note endpoint: a confirmed order
+        # prints as an OR quotation estimate instead of an NE.
+        return "OR" if doc_type == "NE" else doc_type
+
+    def _get_sale_payload(self, order, doc_type):
+        if self.code != "invoicexpress" or order._name != "sale.order":
+            return super()._get_sale_payload(order, doc_type)
+        payload = self._invoicexpress_estimate_content(order)
+        payload["client"] = self._invoicexpress_sale_client_vals(order)
+        return payload
+
+    def _issue_sale_fiscal_document(self, order, doc_type):
+        if self.code != "invoicexpress" or order._name != "sale.order":
+            return super()._issue_sale_fiscal_document(order, doc_type)
         endpoint = ESTIMATE_ENDPOINTS.get(doc_type)
         if not endpoint:
             raise UserError(
@@ -75,9 +89,7 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
         issue_date, estimate = self._prepare_invoicexpress_estimate(order, reference)
         provider_account = self._get_config(order)["account_name"].lower()
 
-        estimate["client"] = {
-            "id": self._get_invoicexpress_sale_client(order, db_identifier)
-        }
+        estimate["client"] = {"id": self._get_invoicexpress_sale_client(order)}
         remote_id, issued = self._create_invoicexpress_estimate(
             order, endpoint, estimate, provider_account
         )
@@ -244,6 +256,16 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
 
     def _prepare_invoicexpress_estimate(self, order, reference):
         """Build and validate the entire estimate before making provider calls."""
+        issue_date = fields.Date.context_today(order)
+        estimate = {
+            "date": issue_date.strftime(ESTIMATE_DATE_FORMAT),
+            "reference": reference,
+            **self._invoicexpress_estimate_content(order),
+        }
+        return issue_date, estimate
+
+    def _invoicexpress_estimate_content(self, order):
+        """Validate the order and return the estimate fields identifying it."""
         if order.currency_id.name != "EUR":
             raise UserError(self.env._("InvoiceXpress sales documents require EUR."))
         lines = order.order_line.filtered(lambda line: not line.display_type)
@@ -266,16 +288,12 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
             )
 
         issue_date = fields.Date.context_today(order)
-        estimate = {
-            "date": issue_date.strftime(ESTIMATE_DATE_FORMAT),
-            "reference": reference,
-            "items": items,
-        }
+        content = {"items": items}
         if order.validity_date and order.validity_date >= issue_date:
-            estimate["due_date"] = order.validity_date.strftime(ESTIMATE_DATE_FORMAT)
+            content["due_date"] = order.validity_date.strftime(ESTIMATE_DATE_FORMAT)
         if exemptions:
-            estimate["tax_exemption"] = exemptions.pop()
-        return issue_date, estimate
+            content["tax_exemption"] = exemptions.pop()
+        return content
 
     def _prepare_invoicexpress_estimate_item(self, line):
         """Convert an undiscounted unit to a net price with Odoo's tax engine."""
@@ -340,20 +358,30 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
             "tax": {"name": tax.name},
         }, exemption
 
-    def _get_invoicexpress_sale_client(self, order, db_identifier):
-        """Use a verified client ID rather than InvoiceXpress's name fallback."""
+    def _invoicexpress_sale_client_vals(self, order):
+        """Deterministic client payload shared by hashing and API sync."""
         partner = order.partner_invoice_id.with_company(order.company_id)
-        code = f"Odoo-{db_identifier}-{partner.id}"
+        db_identifier = (
+            self.env["ir.config_parameter"].sudo().get_str("database.uuid")
+            or self.env.cr.dbname
+        )
         client = {
             key: value
             for key, value in partner._prepare_invoicexpress_vals().items()
             if key in ESTIMATE_CLIENT_FIELDS
         }
-        client["code"] = code
+        client["code"] = f"Odoo-{db_identifier}-{partner.id}"
         if not client.get("name"):
             raise UserError(
                 self.env._("Set a name on the invoice address before issuing.")
             )
+        return client
+
+    def _get_invoicexpress_sale_client(self, order):
+        """Use a verified client ID rather than InvoiceXpress's name fallback."""
+        partner = order.partner_invoice_id.with_company(order.company_id)
+        client = self._invoicexpress_sale_client_vals(order)
+        code = client["code"]
         try:
             response = self._call(
                 order,
