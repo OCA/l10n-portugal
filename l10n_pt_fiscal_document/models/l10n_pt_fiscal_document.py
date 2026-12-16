@@ -10,6 +10,7 @@ class L10nPtFiscalDocument(models.Model):
     _order = "date desc, id desc"
 
     provider = fields.Char(required=True)
+    provider_account = fields.Char(required=True, default="-", copy=False)
     company_id = fields.Many2one(
         "res.company",
         required=True,
@@ -93,8 +94,8 @@ class L10nPtFiscalDocument(models.Model):
     )
 
     _unique_remote_document = models.Constraint(
-        "UNIQUE(provider, company_id, doc_type, remote_id)",
-        "A fiscal document is registered only once per provider.",
+        "UNIQUE(provider, provider_account, company_id, doc_type, remote_id)",
+        "A fiscal document is registered only once per provider account.",
     )
 
     @api.model
@@ -148,8 +149,8 @@ class L10nPtFiscalDocument(models.Model):
 
         This is the only sanctioned write path: provider adapters call it
         once the remote document exists. It is idempotent on
-        (provider, company, doc_type, remote_id): a replay returns the
-        stored row without changes.
+        (provider, provider_account, company, doc_type, remote_id): a replay
+        returns the stored row without changes.
 
         ``source`` is the Odoo document the fiscal document was issued
         from (e.g. the posted ``account.move``); the registry derives
@@ -175,6 +176,7 @@ class L10nPtFiscalDocument(models.Model):
         document = documents.search(
             [
                 ("provider", "=", vals.get("provider")),
+                ("provider_account", "=", vals.get("provider_account") or "-"),
                 ("company_id", "=", vals.get("company_id")),
                 ("doc_type", "=", vals.get("doc_type")),
                 ("remote_id", "=", vals.get("remote_id")),
@@ -194,6 +196,7 @@ class L10nPtFiscalDocument(models.Model):
                 )
             )
         vals["related_ref"] = self._l10n_pt_related_ref(vals, source)
+        vals["provider_account"] = vals.get("provider_account") or "-"
         return documents.create(vals)
 
     @api.model
