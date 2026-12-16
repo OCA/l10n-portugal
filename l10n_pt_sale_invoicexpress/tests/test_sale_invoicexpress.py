@@ -110,12 +110,14 @@ class TestSaleInvoiceXpress(TransactionCase):
                         ("PUT", f"/{endpoint}/{remote_id}/change-state.json"),
                     ],
                 )
-                # InvoiceXpress v2 uses "quote" even on /proformas.
+                # InvoiceXpress v2 keys bodies and responses by the
+                # estimate type: quote on /quotes, proforma on /proformas.
+                root = endpoint[:-1]
                 create_body, finalize_body = [call[2] for call in estimate_calls]
-                self.assertEqual(set(create_body), {"quote"})
-                self.assertEqual(set(finalize_body), {"quote"})
-                self.assertEqual(finalize_body["quote"]["state"], "finalized")
-                estimate = create_body["quote"]
+                self.assertEqual(set(create_body), {root})
+                self.assertEqual(set(finalize_body), {root})
+                self.assertEqual(finalize_body[root]["state"], "finalized")
+                estimate = create_body[root]
                 reference = estimate["reference"]
                 self.assertTrue(reference)
                 references.add(reference)
@@ -266,7 +268,7 @@ class TestSaleInvoiceXpress(TransactionCase):
                 (
                     "PUT",
                     "/proformas/43/change-state.json",
-                    {"quote": {"state": "canceled", "message": reason}},
+                    {"proforma": {"state": "canceled", "message": reason}},
                 )
             ],
         )
@@ -433,18 +435,19 @@ class TestSaleInvoiceXpress(TransactionCase):
             ("quotes", 42, "Quote"),
             ("proformas", 43, "Proforma"),
         ):
+            root = endpoint[:-1]
             estimate = {"id": remote_id, "type": kind, "permalink": PREVIEW_URL}
             if path == f"/{endpoint}.json" and method == "POST":
                 estimate.update(status="draft", total=draft_total)
-                return self._response({"quote": estimate}, 201)
+                return self._response({root: estimate}, 201)
             if path == f"/{endpoint}/{remote_id}/change-state.json" and method == "PUT":
-                status = self._body(kwargs)["quote"]["state"]
+                status = self._body(kwargs)[root]["state"]
                 estimate.update(
                     status="final" if status == "finalized" else status,
                     inverted_sequence_number=f"TEST/{remote_id}",
                     atcud=f"TESTATCUD-{remote_id}",
                 )
-                return self._response({"quote": estimate})
+                return self._response({root: estimate})
         if method == "GET" and path.startswith("/api/pdf/"):
             if pdf_url:
                 return self._response({"output": {"pdfUrl": pdf_url}})

@@ -105,8 +105,9 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
     ):
         """Create one estimate and finalize it only after validating the draft."""
         reference = estimate["reference"]
+        root = _estimate_root_key(endpoint)
         draft = self._request_invoicexpress_estimate(
-            order, f"{endpoint}.json", "POST", {"quote": estimate}
+            order, f"{endpoint}.json", "POST", {root: estimate}
         )
         remote_id = _numeric_remote_id(draft.get("id"))
         if not remote_id:
@@ -117,7 +118,7 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
             order,
             f"{endpoint}/{remote_id}/change-state.json",
             "PUT",
-            {"quote": {"state": "finalized"}},
+            {root: {"state": "finalized"}},
         )
         return remote_id, issued
 
@@ -166,7 +167,7 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
             order,
             f"{endpoint}/{remote_id}/change-state.json",
             "PUT",
-            {"quote": {"state": "canceled", "message": reason}},
+            {_estimate_root_key(endpoint): {"state": "canceled", "message": reason}},
         )
         # A lost PUT response or a transition error may mean that the estimate
         # was already canceled. Only accept that outcome if GET confirms it.
@@ -452,7 +453,7 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
                 response.status_code,
             )
             return {}
-        estimate = _json_object(response).get("quote")
+        estimate = _json_object(response).get(_estimate_root_key_from_path(path))
         if not isinstance(estimate, dict):
             _logger.warning(
                 "InvoiceXpress estimate %s %s returned an unreadable body",
@@ -525,6 +526,17 @@ def _is_matching_client(local, remote, country_code):
     return local_vat == remote_vat and (
         bool(local_vat) or remote.get("name") == local["name"]
     )
+
+
+def _estimate_root_key(endpoint):
+    """The JSON root key an estimate endpoint expects: quote, proforma, ..."""
+    return endpoint[:-1]
+
+
+def _estimate_root_key_from_path(path):
+    # Estimate paths are "{endpoint}.json" or "{endpoint}/{id}/...".
+    endpoint = path.split("/", 1)[0].split(".", 1)[0]
+    return _estimate_root_key(endpoint)
 
 
 def _numeric_remote_id(value):
