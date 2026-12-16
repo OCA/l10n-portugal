@@ -103,7 +103,10 @@ Optional methods cover PDF retrieval (`_get_fiscal_document_pdf(document)`,
 returning bytes or `None`),
 cancellation (`_cancel_fiscal_document(document)`, which must be idempotent —
 the default refuses so providers that cannot void documents block local
-cancels), document series (`_supports_document_series(document)` and
+cancels; `_cancel_fiscal_document_row(fiscal_document)` is the optional
+per-document variant behind the registry's **Cancel Legal Document**
+action, for sources that can issue several documents), document series
+(`_supports_document_series(document)` and
 `_sync_document_series()`).
 
 `account.move` already uses `l10n_pt.fiscal.provider.mixin`. The

@@ -514,8 +514,10 @@ registration <tt class="docutils literal">vals</tt>.</li>
 (<tt class="docutils literal">_get_fiscal_document_pdf(document)</tt>, returning bytes or <tt class="docutils literal">None</tt>),
 cancellation (<tt class="docutils literal">_cancel_fiscal_document(document)</tt>, which must be
 idempotent — the default refuses so providers that cannot void documents
-block local cancels), document series
-(<tt class="docutils literal">_supports_document_series(document)</tt> and
+block local cancels; <tt class="docutils literal">_cancel_fiscal_document_row(fiscal_document)</tt> is
+the optional per-document variant behind the registry’s <strong>Cancel Legal
+Document</strong> action, for sources that can issue several documents),
+document series (<tt class="docutils literal">_supports_document_series(document)</tt> and
 <tt class="docutils literal">_sync_document_series()</tt>).</p>
 <p><tt class="docutils literal">account.move</tt> already uses <tt class="docutils literal">l10n_pt.fiscal.provider.mixin</tt>. The
 mixin supplies the <tt class="docutils literal">l10n_pt_doc_*</tt> fields and the document actions:

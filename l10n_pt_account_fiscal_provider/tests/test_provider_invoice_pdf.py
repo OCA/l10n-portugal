@@ -21,6 +21,13 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
         super().setUpClass()
         cls.provider_code = "test_provider"
 
+    def setUp(self):
+        super().setUp()
+        # Invoice reports render in the customer partner's language;
+        # pin it so the translated uncertified marker stays assertable
+        # on databases whose partner lang default is not English.
+        self.partner_a.lang = "en_US"
+
     def test_direct_print_returns_provider_pdf(self):
         """Print on an issued provider invoice returns the provider PDF."""
         pdf = self._make_pdf()

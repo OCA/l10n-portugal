@@ -328,7 +328,9 @@ class AccountPayment(models.Model):
             if fiscal_document and not fiscal_document.pdf_attachment_id:
                 fiscal_document.sudo().write({"pdf_attachment_id": attachment.id})
             return attachment
-        content = self._l10n_pt_fetch_document_pdf()
+        content = self._l10n_pt_fetch_document_pdf(
+            remote_id=fiscal_document.remote_id if fiscal_document else None
+        )
         attachment = self._l10n_pt_create_pdf_attachment(name, content)
         if fiscal_document:
             fiscal_document.sudo().write({"pdf_attachment_id": attachment.id})
@@ -341,7 +343,13 @@ class AccountPayment(models.Model):
         # _cancel_fiscal_document to be idempotent.
         providers = []
         for payment in self.filtered("l10n_pt_doc_id"):
-            provider = payment._l10n_pt_provider()
+            # Live resolution follows the settled invoices, which the
+            # cancel unreconciled before this hook ran and may since
+            # have moved to another provider; the registry rows record
+            # which provider actually issued each receipt.
+            provider = (
+                payment._l10n_pt_registry_provider() or payment._l10n_pt_provider()
+            )
             if provider is None:
                 # An issued document always had a provider; if it cannot
                 # be resolved now, voiding remotely is impossible — block

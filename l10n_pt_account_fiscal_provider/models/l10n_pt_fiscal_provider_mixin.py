@@ -247,13 +247,22 @@ class L10nPtFiscalProviderMixin(models.AbstractModel):
         carrying several legal documents.
         """
         self.ensure_one()
-        provider = self._l10n_pt_provider()
+        # Issued-document operations resolve the issuer from the
+        # registry first: live config may have moved to another
+        # provider since the document was issued.
+        provider = (
+            self._l10n_pt_registry_provider(remote_id=remote_id)
+            or self._l10n_pt_provider()
+        )
         if provider is None:
+            code = self.l10n_pt_doc_provider_id.code or self._l10n_pt_registry_code(
+                remote_id=remote_id
+            )
             raise exceptions.UserError(
                 self.env._(
                     "The legal document provider %(code)s is not installed. "
                     "Reinstall it to retrieve the PDF.",
-                    code=self.l10n_pt_doc_provider_id.code or "?",
+                    code=code or "?",
                 )
             )
         try:
@@ -315,24 +324,22 @@ class L10nPtFiscalProviderMixin(models.AbstractModel):
         without rolling back the cancel.
         """
         self.ensure_one()
+        if not self.l10n_pt_doc_id:
+            return
         try:
             with self.env.cr.savepoint():
-                provider = self._l10n_pt_provider()
-                if provider is None or not self.l10n_pt_doc_id:
+                provider = (
+                    self._l10n_pt_registry_provider(remote_id=self.l10n_pt_doc_id)
+                    or self._l10n_pt_provider()
+                )
+                if provider is None:
                     return
                 if not provider._fetch_pdf_on_cancel(self):
                     return
-                document = (
-                    self.env["l10n_pt.fiscal.document"]
-                    .sudo()
-                    .search(
-                        [
-                            ("related_ref", "=", f"{self._name},{self.id}"),
-                            ("remote_id", "=", str(self.l10n_pt_doc_id)),
-                        ],
-                        limit=1,
-                    )
-                )
+                document = self.env["l10n_pt.fiscal.document"]._documents_for_refs(
+                    [f"{self._name},{self.id}"],
+                    remote_id=str(self.l10n_pt_doc_id),
+                )[:1]
                 if not document:
                     return
                 content = provider._get_fiscal_document_pdf(self)
@@ -411,6 +418,44 @@ class L10nPtFiscalProviderMixin(models.AbstractModel):
         """Most recently issued done fiscal document for this record."""
         self.ensure_one()
         return self._l10n_pt_fiscal_documents().sorted("id")[-1:]
+
+    def _l10n_pt_registry_provider(self, remote_id=None):
+        """Provider that issued this record's legal documents.
+
+        Live provider resolution follows the fiscal journal
+        configuration, which a payment loses when its cancel
+        unreconciles the settled invoices first; the registry rows
+        keep the provider code that actually issued each document and
+        remain the source of truth for voiding and PDF retrieval.
+        ``remote_id`` scopes the lookup to one document; any lifecycle
+        state counts — an already-annulled row still proves which
+        provider issued the document.
+        """
+        self.ensure_one()
+        Provider = self.env["l10n_pt.fiscal.provider"]
+        documents = self.env["l10n_pt.fiscal.document"]._documents_for_refs(
+            [f"{self._name},{self.id}"],
+            remote_id=str(remote_id) if remote_id else None,
+        )
+        for code in dict.fromkeys(documents.mapped("provider")):
+            provider = Provider._get_provider(code)
+            if provider and provider.code in provider._provider_codes():
+                return provider
+        return None
+
+    def _l10n_pt_registry_code(self, remote_id=None):
+        """Provider code recorded on this record's registry rows.
+
+        Unlike ``_l10n_pt_registry_provider`` this does not check
+        whether the adapter is still installed — used for error
+        messages that must name the issuer even when it is gone.
+        """
+        self.ensure_one()
+        document = self.env["l10n_pt.fiscal.document"]._documents_for_refs(
+            [f"{self._name},{self.id}"],
+            remote_id=str(remote_id) if remote_id else None,
+        )[:1]
+        return document.provider or False
 
     def _l10n_pt_report_pdf_attachment(self):
         """Certified PDF to serve instead of a QWeb render, if stored.

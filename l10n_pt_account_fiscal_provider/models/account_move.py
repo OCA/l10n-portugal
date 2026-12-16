@@ -256,7 +256,7 @@ class AccountMove(models.Model):
             # fiscal document registry row instead of the field slot.
             self._l10n_pt_set_main_attachment(attachment)
             return attachment
-        content = self._l10n_pt_fetch_document_pdf()
+        content = self._l10n_pt_fetch_document_pdf(remote_id=self.l10n_pt_doc_id)
         name = "%s.pdf" % (self.l10n_pt_doc_number or self.l10n_pt_doc_id)
         if self.state == "cancel":
             # Mirror _l10n_pt_refresh_fiscal_document_pdf: the annulled

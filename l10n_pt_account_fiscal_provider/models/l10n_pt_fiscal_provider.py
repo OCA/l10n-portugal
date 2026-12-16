@@ -165,12 +165,40 @@ class L10nPtFiscalProvider(models.Model):
 
     def _cancel_fiscal_document_record(self, document):
         """Mirror a remote annulment on the fiscal registry row."""
-        self.env["l10n_pt.fiscal.document"].sudo().search(
-            [
-                ("related_ref", "=", f"{document._name},{document.id}"),
-                ("remote_id", "=", str(document.l10n_pt_doc_id)),
-            ]
+        self.env["l10n_pt.fiscal.document"]._documents_for_refs(
+            [f"{document._name},{document.id}"],
+            remote_id=str(document.l10n_pt_doc_id),
         ).action_cancel()
+
+    def _l10n_pt_cancel_reason(self):
+        """Annulment reason from the context, with a generic fallback.
+
+        The cancel wizards and the fiscal document form collect the
+        reason and pass it as ``l10n_pt_doc_cancel_reason``; providers
+        require a non-empty message on the remote transition.
+        """
+        return (
+            self.env.context.get("l10n_pt_doc_cancel_reason") or "Anulado no Odoo"
+        ).strip()
+
+    def _cancel_fiscal_document_row(self, fiscal_document):
+        """Void a single fiscal registry row on the provider ("anular").
+
+        Optional — finer-grained than ``_cancel_fiscal_document``, which
+        voids every document of a source record. Sources issuing several
+        documents (pickings with multiple transport documents, payments
+        settling several invoices) implement this so each registry row
+        can be annulled on its own. Implementations annul only
+        ``fiscal_document``'s remote document and mirror the row to
+        ``cancel``.
+        """
+        raise exceptions.UserError(
+            self.env._(
+                "The %(provider)s provider does not support cancelling "
+                "individual legal documents.",
+                provider=self.name,
+            )
+        )
 
     def _get_fiscal_document_pdf(self, document, remote_id=None):
         """Return the legal document's PDF bytes, or None if unavailable.
