@@ -1,6 +1,7 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
 import json
+import re
 from functools import partial
 from io import BytesIO
 from unittest.mock import Mock, patch
@@ -119,7 +120,7 @@ class TestSaleInvoiceXpress(TransactionCase):
                 self.assertEqual(finalize_body[root]["state"], "finalized")
                 estimate = create_body[root]
                 reference = estimate["reference"]
-                self.assertTrue(reference)
+                self.assertEqual(reference, f"{order.name} / CUST-PO-1")
                 references.add(reference)
                 self.assertEqual(estimate["client"], {"id": CLIENT_ID})
                 [client] = [
@@ -152,8 +153,25 @@ class TestSaleInvoiceXpress(TransactionCase):
                 self.assertIn(f"TEST/{remote_id}", document.name)
                 self.assertEqual(document.referencia_externa, reference)
                 self.assertEqual(document.preview_url, PREVIEW_URL)
-        self.assertEqual(len(references), 2)
+        # OR and PF of one order share the business reference.
+        self.assertEqual(len(references), 1)
         self.assertEqual(len(client_codes), 1)
+
+    def test_client_order_ref_change_reissues_on_print(self, request):
+        """Editing the customer reference invalidates the issued document."""
+        order = self._order()
+        request.side_effect = partial(self._respond, draft_total=order.amount_total)
+        self._print(order)
+        self.assertEqual(len(self._registered_document(order, "OR")), 1)
+
+        order.client_order_ref = "CUST-PO-2"
+        self._print(order)
+
+        documents = self._registered_document(order, "OR").sorted("id")
+        self.assertEqual(len(documents), 2)
+        self.assertNotEqual(documents[0].payload_hash, documents[1].payload_hash)
+        self.assertTrue(documents[0].referencia_externa.endswith("CUST-PO-1"))
+        self.assertTrue(documents[1].referencia_externa.endswith("CUST-PO-2"))
 
     def test_draft_total_mismatch_prevents_finalization(self, request):
         """A draft with the wrong total is reported, not finalized or registered."""
@@ -384,6 +402,7 @@ class TestSaleInvoiceXpress(TransactionCase):
                 "partner_invoice_id": self.invoice_address.id,
                 "pricelist_id": self.pricelist.id,
                 "document_tax_mode": "tax_included",
+                "client_order_ref": "CUST-PO-1",
                 "order_line": [
                     Command.create({"display_type": "line_section", "name": "Scope"}),
                     Command.create(
@@ -431,16 +450,28 @@ class TestSaleInvoiceXpress(TransactionCase):
         self.assertEqual(parsed.netloc, API_HOST)
         self.assertEqual(kwargs["params"]["api_key"], "fixture-key")
         path = parsed.path
-        for endpoint, remote_id, kind in (
-            ("quotes", 42, "Quote"),
-            ("proformas", 43, "Proforma"),
+        for endpoint, kind in (
+            ("quotes", "Quote"),
+            ("proformas", "Proforma"),
         ):
             root = endpoint[:-1]
-            estimate = {"id": remote_id, "type": kind, "permalink": PREVIEW_URL}
             if path == f"/{endpoint}.json" and method == "POST":
+                # Each new estimate gets a fresh remote id, starting at the
+                # fixture ids 42/43 asserted throughout the tests.
+                sequence = getattr(self, "_remote_sequence", None) or {
+                    "quotes": 42,
+                    "proformas": 43,
+                }
+                self._remote_sequence = sequence
+                remote_id = sequence[endpoint]
+                sequence[endpoint] = remote_id + 2
+                estimate = {"id": remote_id, "type": kind, "permalink": PREVIEW_URL}
                 estimate.update(status="draft", total=draft_total)
                 return self._response({root: estimate}, 201)
-            if path == f"/{endpoint}/{remote_id}/change-state.json" and method == "PUT":
+            change = re.fullmatch(rf"/{endpoint}/(\d+)/change-state\.json", path)
+            if change and method == "PUT":
+                remote_id = int(change.group(1))
+                estimate = {"id": remote_id, "type": kind, "permalink": PREVIEW_URL}
                 status = self._body(kwargs)[root]["state"]
                 estimate.update(
                     status="final" if status == "finalized" else status,

@@ -64,8 +64,21 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
         if self.code != "invoicexpress" or order._name != "sale.order":
             return super()._get_sale_payload(order, doc_type)
         payload = self._invoicexpress_estimate_content(order)
+        payload["reference"] = self._invoicexpress_sale_reference(order)
         payload["client"] = self._invoicexpress_sale_client_vals(order)
         return payload
+
+    def _invoicexpress_sale_reference(self, order):
+        """Business reference for the estimate, not an idempotency key.
+
+        New versions of the same order share it: the sale order number
+        plus the customer reference, so a changed ``client_order_ref``
+        also changes the payload hash and forces reissuance.
+        """
+        reference = order.name
+        if order.client_order_ref:
+            reference = f"{order.name} / {order.client_order_ref}"
+        return reference
 
     def _issue_sale_fiscal_document(self, order, doc_type):
         if self.code != "invoicexpress" or order._name != "sale.order":
@@ -77,18 +90,7 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
                     "InvoiceXpress supports only quotations (OR) and proformas (PF)."
                 )
             )
-        history = order._l10n_pt_sale_history().filtered_domain(
-            [("doc_type", "=", doc_type)]
-        )
-        generation = len(history) + 1
-        db_identifier = (
-            self.env["ir.config_parameter"].sudo().get_str("database.uuid")
-            or self.env.cr.dbname
-        )
-        reference = (
-            f"Odoo/{db_identifier}/{order.company_id.id}/{order.id}"
-            f"/{doc_type}/{generation}"
-        )
+        reference = self._invoicexpress_sale_reference(order)
         issue_date, estimate = self._prepare_invoicexpress_estimate(order, reference)
         provider_account = self._get_config(order)["account_name"].lower()
 
