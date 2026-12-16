@@ -1,5 +1,6 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
+import logging
 import re
 from datetime import datetime
 from math import isfinite
@@ -29,6 +30,8 @@ S3_HOST = re.compile(
     r"s3(?:[.-](?:dualstack\.)?[a-z]{2}(?:-[a-z0-9]+)+-[0-9]+)?"
     r"\.amazonaws\.com"
 )
+
+_logger = logging.getLogger(__name__)
 
 
 class FiscalProviderSaleInvoiceXpress(models.Model):
@@ -432,11 +435,32 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
             # The shared client chains transport errors to the original request failure.
             if not isinstance(error.__cause__, requests.RequestException):
                 raise
+            # The exception text can embed the request URL, including
+            # the API key: log only the exception type.
+            _logger.warning(
+                "InvoiceXpress estimate %s %s failed: transport error (%s)",
+                method,
+                path,
+                type(error.__cause__).__name__,
+            )
             return {}
         if response.status_code not in (200, 201):
+            _logger.warning(
+                "InvoiceXpress estimate %s %s returned HTTP %s",
+                method,
+                path,
+                response.status_code,
+            )
             return {}
         estimate = _json_object(response).get("quote")
-        return estimate if isinstance(estimate, dict) else {}
+        if not isinstance(estimate, dict):
+            _logger.warning(
+                "InvoiceXpress estimate %s %s returned an unreadable body",
+                method,
+                path,
+            )
+            return {}
+        return estimate
 
     def _check_invoicexpress_draft_total(self, order, remote_id, total):
         """Stop before certification if the provider's draft total cannot be matched."""
