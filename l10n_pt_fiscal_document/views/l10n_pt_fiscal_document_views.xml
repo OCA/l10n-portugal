@@ -54,10 +54,11 @@
                         invisible="not pdf_attachment_id and not preview_url"
                     />
                     <button
-                        name="action_cancel"
+                        name="action_l10n_pt_cancel_document"
                         type="object"
-                        string="Cancel"
-                        invisible="state == 'cancel'"
+                        string="Cancel Legal Document"
+                        confirm="Void this legal document on the provider? This cannot be undone."
+                        invisible="state != 'done'"
                         groups="base.group_system"
                     />
                     <field
@@ -94,6 +95,7 @@
                             <field name="date" />
                             <field name="amount_total" />
                             <field name="currency_id" invisible="1" />
+                            <field name="cancel_reason" readonly="state != 'done'" />
                             <field
                                 name="company_id"
                                 groups="base.group_multi_company"

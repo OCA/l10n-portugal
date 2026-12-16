@@ -49,6 +49,12 @@ class L10nPtFiscalDocument(models.Model):
         default="done",
         required=True,
     )
+    cancel_reason = fields.Char(
+        string="Cancellation Reason",
+        copy=False,
+        help="Reason sent to the provider when the document is "
+        "annulled; kept for audit after cancellation.",
+    )
     date = fields.Date()
     currency_id = fields.Many2one(
         "res.currency",
@@ -233,22 +239,64 @@ class L10nPtFiscalDocument(models.Model):
         return False
 
     @api.model
-    def _documents_for_refs(self, refs, state=None):
+    def _documents_for_refs(self, refs, state=None, remote_id=None):
         """Return the documents linked to the given ``related_ref`` values.
 
         ``refs`` are ``"model,id"`` strings (e.g. ``"account.move,42"``);
-        ``state`` optionally restricts to one lifecycle state. Reads run
-        as sudo: callers use this for guards and counts on records they
-        may not own.
+        ``state`` optionally restricts to one lifecycle state and
+        ``remote_id`` to one provider document. Reads run as sudo:
+        callers use this for guards and counts on records they may not
+        own.
         """
         domain = [("related_ref", "in", list(refs))]
         if state:
             domain.append(("state", "=", state))
+        if remote_id:
+            domain.append(("remote_id", "=", remote_id))
         return self.sudo().search(domain)
 
     def action_cancel(self):
-        """Cancel the registered fiscal document."""
+        """Mirror a confirmed remote annulment into the local state.
+
+        This only flips the registry row — it does NOT void anything on
+        the provider. Providers call it after the remote transition
+        succeeded; users must go through
+        ``action_l10n_pt_cancel_document`` so the remote document is
+        annulled first. It stays a plain public method because the
+        provider hooks run under the caller's access rights.
+        """
         self.filtered(lambda doc: doc.state == "done").state = "cancel"
+
+    def action_l10n_pt_cancel_document(self):
+        """Void this fiscal document on its provider ("anular").
+
+        Unlike the source-level cancel, which voids every document of
+        the source record, this annuls only the remote document behind
+        this registry row.
+        """
+        self.ensure_one()
+        self.check_access("write")
+        if self.state != "done":
+            raise exceptions.UserError(
+                self.env._("%s is not an issued fiscal document.", self.display_name)
+            )
+        if "l10n_pt.fiscal.provider" not in self.env:
+            raise exceptions.UserError(
+                self.env._("No legal document provider is installed.")
+            )
+        provider = self.env["l10n_pt.fiscal.provider"]._get_provider(self.provider)
+        if not provider:
+            raise exceptions.UserError(
+                self.env._(
+                    "The %(provider)s legal document provider is not installed.",
+                    provider=self.provider,
+                )
+            )
+        # The reason travels in the context, the same channel the
+        # source-level cancel wizards use.
+        provider.with_context(
+            l10n_pt_doc_cancel_reason=self.cancel_reason
+        )._cancel_fiscal_document_row(self)
 
     def action_open_related_document(self):
         """Open the Odoo document this fiscal document was issued from."""
