@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_picking_form_invoicexpress" model="ir.ui.view">
+        <field name="name">stock.picking.form.invoicexpress</field>
+        <field name="model">stock.picking</field>
+        <field
+            name="inherit_id"
+            ref="l10n_pt_stock_fiscal_provider.view_picking_form"
+        />
+        <field name="arch" type="xml">
+            <!-- Provider-specific settings live as a section inside the
+                 fiscal page, not a sibling tab: the document date is
+                 the generic l10n_pt_doc_date in the Document group. -->
+            <xpath
+                expr="//page[@name='l10n_pt_fiscal_document']/group[@name='l10n_pt_fiscal_document_group']"
+                position="after"
+            >
+                <group
+                    string="InvoiceXpress"
+                    name="invoicexpress"
+                    invisible="invoicexpress_provider_code != 'invoicexpress'"
+                >
+                    <field name="invoicexpress_provider_code" invisible="1" />
+                    <field name="l10npt_transport_doc_due_date" />
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>
