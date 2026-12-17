@@ -115,6 +115,9 @@ class AccountPaymentRegister(models.TransientModel):
                 and provider
                 and provider.active
                 and provider._is_available(wizard._l10n_pt_fiscal_journal())
+                and provider._auto_create_payment_receipts(
+                    wizard._l10n_pt_fiscal_journal()
+                )
             )
 
     def _create_payment_vals_from_wizard(self, batch_result):

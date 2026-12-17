@@ -117,6 +117,15 @@ class L10nPtFiscalProvider(models.Model):
         """
         return False
 
+    def _auto_create_payment_receipts(self, journal):
+        """Whether payment receipts are automatically issued for a journal.
+
+        Automatic issuance happens when payments are posted or reconciled.
+        Providers returning ``False`` keep payments and explicit issuance
+        untouched.
+        """
+        return True
+
     def _create_fiscal_document(self, document):
         """Create and finalize the legal document on the provider.
 

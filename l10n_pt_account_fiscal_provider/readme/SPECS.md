@@ -153,6 +153,11 @@ resolves.
 - A payment that liquidates issued fiscal documents likewise requires a
   Receipt Series pick before its receipt is issued; the check runs in the
   partial-reconcile hook and rolls the payment posting back with it.
+- Providers may opt out of automatic receipt creation per fiscal journal
+  through `_auto_create_payment_receipts(journal)`. Payment posting and
+  reconciliation then skip receipt creation and the Receipt Series
+  requirement, while explicit `l10n_pt_create_document()` calls remain
+  available.
 - Soft posting may still queue future-dated moves; the check applies when a move
   is actually due, not when it is scheduled.
 

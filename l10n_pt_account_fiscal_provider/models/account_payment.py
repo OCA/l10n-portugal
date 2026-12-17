@@ -71,10 +71,16 @@ class AccountPayment(models.Model):
         res = super().action_post()
         # Confirming the payment issues its receipt; ``l10n_pt_doc_enabled``
         # already requires a typed provider, so providers without payment
-        # support stay inert.
+        # support stay inert. Providers can also opt out of automatic
+        # receipt creation for the payment's fiscal journal.
         for payment in self.filtered(
             lambda p: p.l10n_pt_doc_enabled and not p.l10n_pt_doc_id
         ):
+            provider = payment._l10n_pt_provider()
+            if provider is not None and not provider._auto_create_payment_receipts(
+                payment._l10n_pt_fiscal_journal()
+            ):
+                continue
             payment.l10n_pt_create_document()
         return res
 

@@ -38,9 +38,15 @@ class AccountPartialReconcile(models.Model):
             payments._compute_l10n_pt_doc_provider_id()
             payments._compute_l10n_pt_doc_type()
             # Only payments liquidating issued fiscal documents get a
-            # receipt; unrelated reconciliations stay silent.
+            # receipt; unrelated reconciliations stay silent. Providers
+            # can opt out of automatic creation for the fiscal journal.
             payments = payments.filtered(
-                lambda payment: payment._l10n_pt_receipt_lines()
+                lambda payment: (
+                    payment._l10n_pt_receipt_lines()
+                    and payment._l10n_pt_provider()._auto_create_payment_receipts(
+                        payment._l10n_pt_fiscal_journal()
+                    )
+                )
             )
         if payments:
             # A payment liquidating issued fiscal documents needs an

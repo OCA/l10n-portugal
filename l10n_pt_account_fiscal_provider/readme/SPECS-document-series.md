@@ -110,10 +110,13 @@ and a natural home for the management workflow.
   to be filled before its receipt is issued: the partial-reconcile
   hook raises a `UserError`, which also rolls the payment posting
   back when the register wizard created it in the same transaction.
-  The `account.payment.register` wizard prefills the pick from the
-  fiscal journal's receipt pin at creation, and the payment form
-  keeps the field editable until the receipt is issued so a posted
-  payment can still be fixed before reconciliation.
+  Providers opting out of automatic receipt creation through
+  `_auto_create_payment_receipts(journal)` skip the requirement and
+  hide the wizard pick. Otherwise, the `account.payment.register`
+  wizard prefills the pick from the fiscal journal's receipt pin at
+  creation, and the payment form keeps the field editable until the
+  receipt is issued so a posted payment can still be fixed before
+  reconciliation.
 - The picker is visible on `account.move` when the journal has a
   fiscal document provider set — provider availability is only
   required for issuance — and stays visible for a stored pick even
