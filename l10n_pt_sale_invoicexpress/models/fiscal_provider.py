@@ -2,6 +2,7 @@
 
 import logging
 import re
+import time
 from datetime import datetime
 from math import isfinite
 from urllib.parse import parse_qsl, urlsplit
@@ -10,6 +11,10 @@ import requests
 
 from odoo import fields, models
 from odoo.exceptions import UserError
+
+# Seconds between PDF rendering retries: estimates generate
+# asynchronously and answer 202 until the document is ready.
+_PDF_RETRY_DELAY = 2
 
 ESTIMATE_ENDPOINTS = {"OR": "quotes", "PF": "proformas"}
 ESTIMATE_CLIENT_FIELDS = {
@@ -189,6 +194,19 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
     def _get_sale_fiscal_document_pdf(self, order, fiscal_document):
         if self.code != "invoicexpress" or order._name != "sale.order":
             return super()._get_sale_fiscal_document_pdf(order, fiscal_document)
+        # The PDF renders asynchronously, so right after finalizing the
+        # first answer is almost always a pending 202 — retry briefly
+        # instead of posting the issuance note without the attachment.
+        for attempt in range(4):
+            content, pending = self._request_estimate_pdf(order, fiscal_document)
+            if content or not pending:
+                return content
+            if attempt < 3:
+                time.sleep(_PDF_RETRY_DELAY)
+        return None
+
+    def _request_estimate_pdf(self, order, fiscal_document):
+        """Attempt one PDF download; report pending renderings for retry."""
         _endpoint, remote_id = self._get_invoicexpress_sale_document_identity(
             order, fiscal_document
         )
@@ -199,27 +217,29 @@ class FiscalProviderSaleInvoiceXpress(models.Model):
         except UserError as error:
             if not isinstance(error.__cause__, requests.RequestException):
                 raise
-            return None
+            return None, False
         # 202 means pending, not an invitation to attach a non-fiscal PDF.
+        if response.status_code == 202:
+            return None, True
         if response.status_code != 200:
-            return None
+            return None, False
         output = _json_object(response).get("output")
         if not isinstance(output, dict):
-            return None
+            return None, False
         pdf_url = _trusted_invoicexpress_url(output.get("pdfUrl"), allow_s3=True)
         if not pdf_url:
-            return None
+            return None, True
         try:
             pdf = requests.get(pdf_url, timeout=15, allow_redirects=False)
         except requests.RequestException:
-            return None
+            return None, False
         if (
             pdf.status_code == 200
             and isinstance(pdf.content, bytes)
             and pdf.content.startswith(b"%PDF-")
         ):
-            return pdf.content
-        return None
+            return pdf.content, False
+        return None, False
 
     def _get_invoicexpress_sale_document_identity(self, order, fiscal_document):
         """Do not act on a historical ID unless its original account is configured."""

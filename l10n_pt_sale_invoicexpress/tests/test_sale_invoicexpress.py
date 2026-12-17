@@ -2,6 +2,7 @@
 
 import json
 import re
+import sys
 from functools import partial
 from io import BytesIO
 from unittest.mock import Mock, patch
@@ -27,6 +28,13 @@ CLIENT_VAT = "PT501442510"
 @tagged("post_install", "-at_install")
 @patch("requests.request")
 class TestSaleInvoiceXpress(TransactionCase):
+    def setUp(self):
+        super().setUp()
+        provider_module = sys.modules[
+            "odoo.addons.l10n_pt_sale_invoicexpress.models.fiscal_provider"
+        ]
+        self.enterContext(patch.object(provider_module, "_PDF_RETRY_DELAY", 0))
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -99,7 +107,7 @@ class TestSaleInvoiceXpress(TransactionCase):
                 if doc_type == "PF":
                     order.action_confirm()
                     request.assert_not_called()
-                    self._print(order, "sale.action_report_pro_forma_invoice")
+                    order.action_l10n_pt_issue_proforma()
                 else:
                     order.action_l10n_pt_issue_document()
 
@@ -157,16 +165,18 @@ class TestSaleInvoiceXpress(TransactionCase):
         self.assertEqual(len(references), 1)
         self.assertEqual(len(client_codes), 1)
 
-    def test_client_order_ref_change_reissues_on_print(self, request):
+    def test_client_order_ref_change_blocks_print_until_reissued(self, request):
         """Editing the customer reference invalidates the issued document."""
         order = self._order()
         request.side_effect = partial(self._respond, draft_total=order.amount_total)
-        self._print(order)
+        order.action_l10n_pt_issue_document()
         self.assertEqual(len(self._registered_document(order, "OR")), 1)
 
         order.client_order_ref = "CUST-PO-2"
-        self._print(order)
+        with self.assertRaisesRegex(UserError, "Issue the fiscal document"):
+            self._print(order)
 
+        order.action_l10n_pt_issue_document()
         documents = self._registered_document(order, "OR").sorted("id")
         self.assertEqual(len(documents), 2)
         self.assertNotEqual(documents[0].payload_hash, documents[1].payload_hash)
@@ -248,13 +258,13 @@ class TestSaleInvoiceXpress(TransactionCase):
         self.assertFalse(self._estimate_changes(request))
         self.assertFalse(self._registered_document(order, "OR"))
 
-    def test_confirmed_order_prints_as_or(self, request):
+    def test_confirmed_order_issues_as_or(self, request):
         """InvoiceXpress has no NE endpoint: a confirmed order issues an OR."""
         order = self._order()
         order.action_confirm()
         request.side_effect = partial(self._respond, draft_total=order.amount_total)
 
-        self._print(order)
+        order.action_l10n_pt_issue_document()
 
         changes = self._estimate_changes(request)
         self.assertEqual(
@@ -270,7 +280,7 @@ class TestSaleInvoiceXpress(TransactionCase):
         order = self._order()
         order.action_confirm()
         request.side_effect = partial(self._respond, draft_total=order.amount_total)
-        self._print(order, "sale.action_report_pro_forma_invoice")
+        order.action_l10n_pt_issue_proforma()
         document = self._registered_document(order, "PF")
         reason = "Customer requested different terms"
         wizard = self.env["l10n_pt.sale.fiscal.cancel"].create(
@@ -313,6 +323,30 @@ class TestSaleInvoiceXpress(TransactionCase):
         request.assert_not_called()
         self.assertEqual(document.state, "done")
         self.assertFalse(document.pdf_attachment_id)
+
+    def test_issuance_note_carries_the_rendered_pdf(self, request):
+        """The PDF renders after a pending 202 and lands on the chatter note."""
+        order = self._order()
+        request.side_effect = partial(
+            self._respond,
+            draft_total=order.amount_total,
+            pdf_url=PDF_URL,
+            pdf_pending=1,
+        )
+        buffer = BytesIO()
+        writer = PdfFileWriter()
+        writer.add_blank_page(200, 200)
+        writer.write(buffer)
+        download = Mock(status_code=200, content=buffer.getvalue())
+
+        with patch("requests.get", return_value=download):
+            order.action_l10n_pt_issue_document()
+
+        document = self._registered_document(order, "OR")
+        self.assertTrue(document.pdf_attachment_id)
+        note = order.message_ids.filtered(lambda m: document.name in (m.body or ""))[:1]
+        self.assertTrue(note)
+        self.assertIn(document.pdf_attachment_id, note.attachment_ids)
 
     def test_retry_pending_pdf_links_provider_attachment(self, request):
         """After a pending PDF, retry downloads and links the fiscal PDF."""
@@ -443,7 +477,15 @@ class TestSaleInvoiceXpress(TransactionCase):
         return changes
 
     def _respond(
-        self, method, url, *, draft_total, existing_vat=None, pdf_url=None, **kwargs
+        self,
+        method,
+        url,
+        *,
+        draft_total,
+        existing_vat=None,
+        pdf_url=None,
+        pdf_pending=0,
+        **kwargs,
     ):
         parsed = urlsplit(url)
         self.assertEqual(parsed.scheme, "https")
@@ -481,6 +523,10 @@ class TestSaleInvoiceXpress(TransactionCase):
                 return self._response({root: estimate})
         if method == "GET" and path.startswith("/api/pdf/"):
             if pdf_url:
+                pending_left = getattr(self, "_pdf_pending_left", pdf_pending)
+                self._pdf_pending_left = max(0, pending_left - 1)
+                if pending_left:
+                    return self._response({}, 202)
                 return self._response({"output": {"pdfUrl": pdf_url}})
             return self._response({}, 202)
         if path == "/taxes.json":
