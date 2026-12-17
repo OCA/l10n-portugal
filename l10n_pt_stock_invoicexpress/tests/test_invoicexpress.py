@@ -309,6 +309,31 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         self.assertEqual(document.state, "cancel")
         self.assertEqual(sibling.state, "done")
 
+    @patch("requests.request")
+    def test_170_transport_items_include_entire_package_contents(self, mock_request):
+        """A customer shipping a full package expects its contents on the guide."""
+        mock_request.side_effect = mock_request_side_effect
+        product, _tax = self._create_exempt_product()
+        package = self.env["stock.package"].create({"name": "PACK-1"})
+        self.env["stock.quant"]._update_available_quantity(
+            product, self.warehouse.lot_stock_id, 2, package_id=package
+        )
+        picking_form = Form(self.StockPicking)
+        picking_form.partner_id = self.partnerA
+        picking_form.picking_type_id = self.warehouse.out_type_id
+        picking_form.scheduled_date = fields.Datetime.now() + timedelta(days=1)
+        picking = picking_form.save()
+        picking.action_add_entire_packs(package.id)
+        picking.action_confirm()
+        picking.action_assign()
+
+        picking.button_validate()
+
+        items = self._transport_payload(mock_request)["items"]
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["quantity"], 2.0)
+        self.assertIn("(PACK-1)", items[0]["description"])
+
     def _transport_payload(self, mock_request):
         call = next(
             call
