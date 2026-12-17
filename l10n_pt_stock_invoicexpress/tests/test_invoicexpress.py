@@ -43,6 +43,14 @@ class TestInvoiceXpressStock(TestInvoiceXpress):
         # Transport documents require a complete address on both ends;
         # the shared customer fixture only carries city/ZIP/country.
         self.partnerA.street = "Rua do Ouro, 1"
+        self.warehouse.partner_id.write(
+            {
+                "street": "Rua da Fábrica, 10",
+                "city": "Porto",
+                "zip": "4000-001",
+                "country_id": self.pt_country.id,
+            }
+        )
         # Setup defaults for Operation Types
         self.warehouse.company_id._update_default_doctype()
         self.warehouse.out_type_id.write(
