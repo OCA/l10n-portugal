@@ -60,12 +60,17 @@ class StockPicking(models.Model):
             )
 
     def _prepare_invoicexpress_lines(self):
-        lines = self.move_ids.filtered("quantity")
+        # Build one API line per detailed operation, including products inside
+        # packages (package move lines may not have a related stock.move).
+        # Missing product or zero quantity move lines are kept and use filler
+        # values for the fields that are required by the InvoiceXpress API.
+        move_lines = self.move_line_ids
         # Ensure Taxes are created on InvoiceXpress
-        lines.l10npt_invoicexpress_tax_id.action_invoicexpress_tax_create(
-            journal=self.picking_type_id
-        )
-        return [line._prepare_invoicexpress_line_vals() for line in lines]
+        taxes = self.env["account.tax"]
+        for line in move_lines:
+            taxes |= line._get_invoicexpress_tax()
+        taxes.action_invoicexpress_tax_create(journal=self.picking_type_id)
+        return [line._prepare_invoicexpress_line_vals() for line in move_lines]
 
     def _invoicexpress_address_partners(self):
         """(sender, receiver) partners for the transport document."""
@@ -146,7 +151,10 @@ class StockPicking(models.Model):
 
     def _validate_invoicexpress_tax_exemption(self):
         self.ensure_one()
-        taxes = self.move_ids.filtered("quantity").l10npt_invoicexpress_tax_id
+        taxes = self.env["account.tax"]
+        for line in self.move_line_ids:
+            if line.quantity_product_uom:
+                taxes |= line._get_invoicexpress_tax()
         exempt_taxes = taxes.filtered(
             lambda tax: tax.amount_type != "group" and tax.amount == 0
         )
