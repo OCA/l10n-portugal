@@ -31,6 +31,11 @@ class TestStockFiscalProvider(common.TransactionCase):
             )
         cls.company = cls.env.company
         cls.company.account_fiscal_country_id = cls.env.ref("base.pt")
+        # Without a report layout the first print returns the layout
+        # configurator instead of the report action.
+        cls.company.external_report_layout_id = cls.env.ref(
+            "web.external_layout_standard"
+        )
         cls.picking_type = cls.env["stock.picking.type"].search(
             [("code", "=", "incoming"), ("company_id", "=", cls.company.id)],
             limit=1,
