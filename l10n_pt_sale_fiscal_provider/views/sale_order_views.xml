@@ -19,7 +19,6 @@
                     string="Issue Proforma"
                     name="action_l10n_pt_issue_proforma"
                     type="object"
-                    class="btn-primary"
                     groups="sale.group_proforma_sales"
                     confirm="Issue a new pro-forma fiscal document for this order? A new document number is consumed."
                     invisible="state != 'draft' or invoice_count &gt;= 1 or not l10n_pt_can_issue_proforma or l10n_pt_proforma_current"
@@ -40,6 +39,18 @@
                     groups="sale.group_proforma_sales"
                     confirm="Issue a new pro-forma fiscal document for this order? A new document number is consumed."
                     invisible="state == 'draft' or invoice_count &gt;= 1 or not l10n_pt_can_issue_proforma or l10n_pt_proforma_current"
+                />
+            </xpath>
+            <xpath expr="//button[@id='quotation_send_primary']" position="before">
+                <field name="l10n_pt_primary_current" invisible="1" />
+                <button
+                    string="Issue Fiscal Document"
+                    name="action_l10n_pt_issue_document"
+                    type="object"
+                    class="btn-primary"
+                    groups="sales_team.group_sale_salesman"
+                    confirm="Issue a new fiscal document for this order? A new document number is consumed even when an active document exists."
+                    invisible="not l10n_pt_can_issue_document or l10n_pt_primary_current"
                 />
             </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
@@ -67,18 +78,11 @@
                 >
                     <field name="l10n_pt_can_issue_document" invisible="1" />
                     <field name="l10n_pt_has_active_document" invisible="1" />
-                    <button
-                        name="action_l10n_pt_issue_document"
-                        type="object"
-                        string="Issue Fiscal Document"
-                        class="btn-primary"
-                        confirm="Issue a new fiscal document for this order? A new document number is consumed even when an active document exists."
-                        invisible="not l10n_pt_can_issue_document"
-                    />
                     <div class="text-muted" invisible="not l10n_pt_has_active_document">
                         An active fiscal document exists. Printing reuses it
-                        while the order is unchanged; this button publishes a
-                        new version.
+                        while the order is unchanged; the header
+                        <strong>Issue Fiscal Document</strong> button publishes
+                        a new version.
                     </div>
                     <group name="l10n_pt_fiscal_document_group">
                         <group string="Document" name="l10n_pt_fiscal_document_details">

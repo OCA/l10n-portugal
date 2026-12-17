@@ -53,13 +53,19 @@ class TestSaleFiscalProvider(TransactionCase):
             )
         )
 
-    def test_print_quotation_issues_or_and_reuses_it(self):
-        """Printing a quotation issues an OR once; reprinting reuses it."""
+    def test_print_requires_an_issued_or_and_then_reuses_it(self):
+        """Printing blocks until the OR is issued; reprinting reuses it."""
         order = self._order()
-        self._print(order)
+        self.assertFalse(order.l10n_pt_primary_current)
+        with self.assertRaisesRegex(UserError, "Issue the fiscal document"):
+            self._print(order)
+        self.issue.assert_not_called()
+
+        order.action_l10n_pt_issue_document()
 
         document = self._history(order)
         self.assertEqual(order.state, "draft")
+        self.assertTrue(order.l10n_pt_primary_current)
         self.assertEqual(document.related_ref, order)
         self.assertEqual(document.company_id, order.company_id)
         self.assertEqual(document.provider, self.provider.code)
@@ -79,23 +85,29 @@ class TestSaleFiscalProvider(TransactionCase):
         self.issue.assert_called_once()
         self.assertEqual(self._history(order), document)
 
-    def test_print_confirmed_order_issues_ne_and_proforma_issues_pf(self):
-        """The confirmed order print is an NE; the pro-forma print is a PF."""
+    def test_confirmed_order_issues_ne_and_the_proforma_action_issues_pf(self):
+        """A confirmed order stages an NE; the pro-forma action issues a PF."""
         order = self._order()
         order.action_confirm()
         self.assertFalse(self._history(order))
+        self.assertFalse(order.l10n_pt_primary_current)
+        with self.assertRaisesRegex(UserError, "Issue the fiscal document"):
+            self._print(order)
 
-        self._print(order)
-        self._print(order, "sale.action_report_pro_forma_invoice")
+        order.action_l10n_pt_issue_document()
+        order.action_l10n_pt_issue_proforma()
 
         self.assertEqual(order.state, "sale")
         self.assertEqual(self.issue.call_count, 2)
         self.assertCountEqual(self._history(order).mapped("doc_type"), ["NE", "PF"])
+        self.assertTrue(order.l10n_pt_primary_current)
+        self._print(order)
+        self.assertEqual(self.issue.call_count, 2)
 
     def test_issue_button_publishes_a_new_version(self):
         """The fiscal button always issues a new document number."""
         order = self._order()
-        self._print(order)
+        order.action_l10n_pt_issue_document()
         first = self._history(order)
 
         order.action_l10n_pt_issue_document()
@@ -108,26 +120,35 @@ class TestSaleFiscalProvider(TransactionCase):
         self.assertEqual(len(set(documents.mapped("remote_id"))), 3)
         self.assertNotIn(first, documents - first)
 
-    def test_changed_payload_reissues_on_print(self):
-        """Editing the order after issuance makes the next print issue anew."""
+    def test_changed_payload_blocks_printing_until_reissued(self):
+        """Editing the order after issuance blocks printing until reissued."""
         order = self._order()
-        self._print(order)
+        order.action_l10n_pt_issue_document()
         first = self._history(order)
 
         line = order.order_line.filtered(lambda l: not l.display_type)[:1]
         line.price_unit = 150
-        self._print(order)
+        self.assertFalse(order.l10n_pt_primary_current)
+        with self.assertRaisesRegex(UserError, "Issue the fiscal document"):
+            self._print(order)
+        self.issue.assert_called_once()
+
+        order.action_l10n_pt_issue_document()
 
         documents = self._history(order)
         self.assertEqual(len(documents), 2)
         self.assertNotEqual(documents[0].payload_hash, documents[1].payload_hash)
         self.assertIn(first, documents)
+        self.assertTrue(order.l10n_pt_primary_current)
+        self._print(order)
 
     def test_proforma_send_requires_a_current_issued_proforma(self):
         """Sending a proforma needs an issued one; editing the order revokes it."""
         order = self._order()
         self.assertTrue(order.l10n_pt_can_issue_proforma)
         self.assertFalse(order.l10n_pt_proforma_current)
+        with self.assertRaisesRegex(UserError, "pro-forma"):
+            self._print(order, "sale.action_report_pro_forma_invoice")
 
         order.action_l10n_pt_issue_proforma()
 
@@ -145,9 +166,9 @@ class TestSaleFiscalProvider(TransactionCase):
     def test_annulment_requires_reason_and_remote_success(self):
         """Only the selected document is annulled, and the same type may be reissued."""
         order = self._order()
-        self._print(order)
+        order.action_l10n_pt_issue_document()
         quotation = self._history(order)
-        self._print(order, "sale.action_report_pro_forma_invoice")
+        order.action_l10n_pt_issue_proforma()
         proforma = self._history(order) - quotation
 
         blank_reason_wizard = self._cancel_wizard(quotation, "   ")
@@ -176,7 +197,7 @@ class TestSaleFiscalProvider(TransactionCase):
         self.assertEqual(proforma.state, "done")
         self.assertEqual(order.state, "draft")
 
-        self._print(order)
+        order.action_l10n_pt_issue_document()
         history = self._history(order)
         replacement = history - quotation - proforma
         self.assertEqual(replacement.doc_type, "OR")
@@ -186,7 +207,7 @@ class TestSaleFiscalProvider(TransactionCase):
     def test_sale_cancellation_requires_prior_annulment(self):
         """The salesperson annuls the live OR before using normal Sales cancellation."""
         order = self._order()
-        self._print(order)
+        order.action_l10n_pt_issue_document()
         document = self._history(order)
         self.issue.reset_mock()
         self.pdf.reset_mock()
@@ -218,7 +239,7 @@ class TestSaleFiscalProvider(TransactionCase):
         disposable.unlink()
 
         order = self._order()
-        self._print(order)
+        order.action_l10n_pt_issue_document()
         document = self._history(order)
         self._cancel_wizard(document, "No longer needed").action_confirm()
         self.assertEqual(document.state, "cancel")
@@ -241,7 +262,7 @@ class TestSaleFiscalProvider(TransactionCase):
             order.with_user(other).action_l10n_pt_issue_document()
         self.issue.assert_not_called()
 
-        self._print(order)
+        order.action_l10n_pt_issue_document()
         document = self._history(order)
         self.assertFalse(
             self.documents.with_user(other).search([("id", "=", document.id)])
@@ -252,6 +273,20 @@ class TestSaleFiscalProvider(TransactionCase):
             ).action_confirm()
         self.void.assert_not_called()
         self.assertEqual(document.state, "done")
+
+    def test_issuance_posts_a_chatter_note_with_the_pdf(self):
+        """Issuing notes the document on the order chatter with the PDF."""
+        self.pdf.return_value = b"%PDF-fake-test"
+        order = self._order()
+
+        order.action_l10n_pt_issue_document()
+
+        document = self._history(order)
+        self.assertTrue(document.pdf_attachment_id)
+        note = order.message_ids.filtered(lambda m: document.name in (m.body or ""))[:1]
+        self.assertTrue(note)
+        self.assertEqual(note.subtype_id, self.env.ref("mail.mt_note"))
+        self.assertIn(document.pdf_attachment_id, note.attachment_ids)
 
     def _order(self):
         return self.env["sale.order"].create(

@@ -210,3 +210,38 @@ issued beforehand; the report keeps auto-issuing when printed directly.
 - [x] The core *Send PRO FORMA Invoice* buttons hide while a provider is
   configured and no current PF exists; an *Issue Proforma* button takes
   their place and issues the PF document explicitly.
+
+### SF-13: Header issue button and gated e-mail sending
+
+**2026-12-16 decision:** The manual issuance action lives in the form
+header, and sending the quotation or order by e-mail requires a current
+fiscal document of the order's stage type, mirroring the pro-forma flow.
+
+- [x] `l10n_pt_primary_current` is true while an active document of the
+  primary type (OR on draft or sent quotations, NE on confirmed orders,
+  before provider remapping) matches the order payload hash.
+- [x] The core *Send* buttons hide while a provider is configured and no
+  current document exists; printing once or using the header button
+  creates it.
+- [x] The *Issue Fiscal Document* button moved from the fiscal tab to the
+  header; it always publishes a new version when issuance is available.
+
+### SF-14: Explicit issuance, blocking print, chatter trail
+
+**2026-12-17 decision:** Printing never issues fiscal documents. Certified
+numbering is consumed only by the explicit issue actions, because issuance
+inside the render path is slow, races concurrent prints, and cannot serve
+the asynchronously generated provider PDF on first print.
+
+- [x] Printing or sending a report whose type is issuable but has no
+  current document raises a blocking error naming the issue action;
+  `action_quotation_send` checks before opening the composer.
+- [x] When issuance is impossible (no provider, inactive or unavailable,
+  unsupported type), printing falls back to the uncertified native render
+  instead of deadlocking; a valid document with a pending provider PDF
+  also falls back, since the legal document exists.
+- [x] The header *Issue Fiscal Document* button shows exactly while no
+  current document exists; the core Send/Print visibility is unchanged.
+- [x] The pro-forma flow follows the same rule through *Issue Proforma*.
+- [x] Issuance posts an internal note on the order chatter with the
+  provider PDF attached.

@@ -6,7 +6,8 @@
    unchanged order reuses the stored document.
 2. When the order changes after issuance, printing issues a new document
    version automatically. To publish a new version without printing, select
-   **Issue Fiscal Document** and confirm; every call consumes a new provider
+   **Issue Fiscal Document** in the header and confirm; every call consumes
+   a new provider
    document number. The **Fiscal Documents** smart button lists issued and
    annulled documents. Open a row to preview the provider PDF or follow the
    provider link, when available. If the PDF is not ready yet, use
@@ -21,6 +22,9 @@
    **Issue Proforma** first creates the PF fiscal document, and only then is
    **Send PRO FORMA Invoice** available. Editing the order after issuance
    invalidates the pro-forma, and a new one must be issued before sending.
+5. Issuing a document posts an internal note on the order chatter with the
+   provider PDF attached, so the fiscal history is visible where the team
+   already works.
 
 Annul any active fiscal documents before cancelling an order. Orders with
 fiscal history cannot be deleted.

@@ -415,11 +415,12 @@ certified PDF; reprinting an unchanged order reuses the stored
 document.</li>
 <li>When the order changes after issuance, printing issues a new document
 version automatically. To publish a new version without printing,
-select <strong>Issue Fiscal Document</strong> and confirm; every call consumes a
-new provider document number. The <strong>Fiscal Documents</strong> smart button
-lists issued and annulled documents. Open a row to preview the
-provider PDF or follow the provider link, when available. If the PDF
-is not ready yet, use <strong>Retry Fiscal PDF</strong> on the active document.</li>
+select <strong>Issue Fiscal Document</strong> in the header and confirm; every
+call consumes a new provider document number. The <strong>Fiscal
+Documents</strong> smart button lists issued and annulled documents. Open a
+row to preview the provider PDF or follow the provider link, when
+available. If the PDF is not ready yet, use <strong>Retry Fiscal PDF</strong> on
+the active document.</li>
 <li>To annul an active document, open its row, select <strong>Annul Fiscal
 Document</strong>, and enter a reason. This uses the provider that issued
 the document, even if the company no longer selects that provider. It
@@ -430,6 +431,9 @@ are shown on that document’s row.</li>
 then is <strong>Send PRO FORMA Invoice</strong> available. Editing the order after
 issuance invalidates the pro-forma, and a new one must be issued
 before sending.</li>
+<li>Issuing a document posts an internal note on the order chatter with
+the provider PDF attached, so the fiscal history is visible where the
+team already works.</li>
 </ol>
 <p>Annul any active fiscal documents before cancelling an order. Orders
 with fiscal history cannot be deleted.</p>

@@ -47,6 +47,11 @@ class SaleOrder(models.Model):
     l10n_pt_can_issue_proforma = fields.Boolean(
         compute="_compute_l10n_pt_proforma_info"
     )
+    l10n_pt_primary_current = fields.Boolean(
+        compute="_compute_l10n_pt_proforma_info",
+        help="An active fiscal document of the order's current-stage type "
+        "matches the order payload.",
+    )
 
     def write(self, vals):
         if vals.get("state") == "cancel":
@@ -129,6 +134,56 @@ class SaleOrder(models.Model):
         self._l10n_pt_issue_sale_document(doc_type)
         return True
 
+    def action_quotation_send(self):
+        # EXTENDS sale - sending requires a current fiscal document when
+        # the printed report has fiscal meaning and issuance is possible.
+        report = (
+            _PROFORMA_REPORT if self.env.context.get("proforma") else _SALEORDER_REPORT
+        )
+        for order in self:
+            error = order._l10n_pt_required_document_error(report)
+            if error:
+                raise exceptions.UserError(error)
+        return super().action_quotation_send()
+
+    def _l10n_pt_required_document_error(self, report_name):
+        """Error message when printing or sending requires issuance first.
+
+        Returns ``False`` when the report has no fiscal meaning for the
+        order, when a current document exists, or when issuance is not
+        possible at all - printing then falls back to the uncertified
+        render instead of deadlocking.
+        """
+        self.ensure_one()
+        provider = self.company_id.l10n_pt_sale_provider_id
+        if not provider or self.company_id.account_fiscal_country_id.code != "PT":
+            return False
+        doc_type = provider._get_sale_document_type(self, report_name)
+        if not doc_type:
+            return False
+        issuable = (
+            provider.active
+            and provider.code in provider._provider_codes()
+            and doc_type in provider._get_sale_document_types(self)
+            and provider._is_available(self)
+        )
+        if not issuable:
+            return False
+        document = self._l10n_pt_active_sale_document(doc_type)
+        if document and self._l10n_pt_sale_payload_matches(
+            provider, doc_type, document
+        ):
+            return False
+        if report_name == _PROFORMA_REPORT:
+            return self.env._(
+                "Issue the pro-forma fiscal document with Issue Proforma"
+                " before printing or sending it."
+            )
+        return self.env._(
+            "Issue the fiscal document with Issue Fiscal Document"
+            " before printing or sending the order."
+        )
+
     def _l10n_pt_sale_doc_type_for_report(self, report_name):
         """Map a printed sale report to its fiscal document type.
 
@@ -194,11 +249,12 @@ class SaleOrder(models.Model):
             _logger.info("Could not save the fiscal PDF for sale order %s", self.id)
 
     def _l10n_pt_ensure_report_document(self, report_name):
-        """Reuse or issue the fiscal document backing this printed report.
+        """Return the current fiscal document backing this printed report.
 
-        Returns the active document being printed, or ``False`` when the
-        report has no fiscal meaning for this order. An unchanged order
-        reuses its latest document; a changed payload issues a new one.
+        Printing never issues documents: a missing or outdated document
+        blocks the print when issuance is possible, and falls back to
+        the uncertified render when it is not. Returns ``False`` when
+        the report has no fiscal meaning for this order.
         """
         self.ensure_one()
         provider = self.company_id.l10n_pt_sale_provider_id
@@ -207,31 +263,14 @@ class SaleOrder(models.Model):
         doc_type = provider._get_sale_document_type(self, report_name)
         if not doc_type:
             return False
+        error = self._l10n_pt_required_document_error(report_name)
+        if error:
+            raise exceptions.UserError(error)
         document = self._l10n_pt_active_sale_document(doc_type)
-        issuable = (
-            provider.active
-            and provider.code in provider._provider_codes()
-            and doc_type in provider._get_sale_document_types(self)
-            and provider._is_available(self)
-        )
-        if document and (
-            not issuable
-            or self._l10n_pt_sale_payload_matches(provider, doc_type, document)
-        ):
-            self._l10n_pt_ensure_sale_document_pdf(document, provider)
-            return document
-        if not issuable:
-            raise exceptions.UserError(
-                self.env._("The sales fiscal provider is not available for this order.")
-            )
-        try:
-            return self._l10n_pt_issue_sale_document(doc_type)
-        except exceptions.LockError:
-            # Another request holds the order lock, most likely issuing
-            # this very document right now. Printing must not fail for
-            # that; the next print reuses or reissues as needed.
-            _logger.info("Skipping fiscal issuance for locked sale order %s", self.id)
+        if not document:
             return False
+        self._l10n_pt_ensure_sale_document_pdf(document, provider)
+        return document
 
     def _l10n_pt_issue_sale_document(self, doc_type):
         """Issue a new fiscal document of the given type.
@@ -280,6 +319,15 @@ class SaleOrder(models.Model):
                 self.env._("The provider returned an already active fiscal document.")
             )
         self._l10n_pt_ensure_sale_document_pdf(fiscal_document, provider)
+        self.message_post(
+            body=self.env._(
+                "Fiscal document %(name)s (type %(type)s) issued.",
+                name=fiscal_document.name,
+                type=doc_type,
+            ),
+            attachment_ids=fiscal_document.pdf_attachment_id.ids,
+            subtype_xmlid="mail.mt_note",
+        )
         return fiscal_document
 
     def _l10n_pt_register_sale_document(self, provider, doc_type, vals):
@@ -405,6 +453,19 @@ class SaleOrder(models.Model):
                 provider
                 and document
                 and order._l10n_pt_sale_payload_matches(provider, "PF", document)
+            )
+            primary_type = order._l10n_pt_primary_doc_type()
+            primary_document = (
+                order._l10n_pt_active_sale_document(primary_type)
+                if provider and primary_type
+                else False
+            )
+            order.l10n_pt_primary_current = bool(
+                provider
+                and primary_document
+                and order._l10n_pt_sale_payload_matches(
+                    provider, primary_type, primary_document
+                )
             )
             doc_type = (
                 provider._get_sale_document_type(order, _PROFORMA_REPORT)
