@@ -212,6 +212,12 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
             return True
         return bool(JOURNAL_DOC_TYPES.get(journal.invoicexpress_doc_type))
 
+    def _auto_create_payment_receipts(self, journal):
+        if self.code != "invoicexpress":
+            return super()._auto_create_payment_receipts(journal)
+        # Automatic RG issuance is a per-company option.
+        return journal.company_id.invoicexpress_auto_receipt
+
     def _get_document_type(self, document):
         if self.code != "invoicexpress":
             return super()._get_document_type(document)

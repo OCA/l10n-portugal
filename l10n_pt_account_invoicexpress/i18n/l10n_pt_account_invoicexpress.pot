@@ -281,6 +281,44 @@ msgid ""
 msgstr ""
 
 #. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_company__invoicexpress_auto_receipt
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_auto_receipt
+msgid "Automatic InvoiceXpress Receipts"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+msgid "Automatic Receipts"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_company__invoicexpress_auto_receipt
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_auto_receipt
+msgid ""
+"Automatically issue InvoiceXpress receipts when inbound payments reconcile "
+"issued invoices."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_company__invoicexpress_sync_contact_details
+#: model:ir.model.fields,help:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_sync_contact_details
+msgid ""
+"Send the customer email and phone number when syncing contacts to "
+"InvoiceXpress."
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_invoicexpress.res_config_settings_view_form
+msgid "Sync Email and Phone"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_company__invoicexpress_sync_contact_details
+#: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_res_config_settings__invoicexpress_sync_contact_details
+msgid "Sync InvoiceXpress Contact Details"
+msgstr ""
+
+#. module: l10n_pt_account_invoicexpress
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_bank_statement_line__invoicexpress_provider_code
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_journal__invoicexpress_provider_code
 #: model:ir.model.fields,field_description:l10n_pt_account_invoicexpress.field_account_move__invoicexpress_provider_code

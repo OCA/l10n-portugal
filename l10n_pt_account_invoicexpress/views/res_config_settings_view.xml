@@ -32,6 +32,20 @@
                             <field name="invoicexpress_api_key" password="True" />
                         </div>
                         <div class="row">
+                            <label
+                                for="invoicexpress_auto_receipt"
+                                string="Automatic Receipts"
+                            />
+                            <field name="invoicexpress_auto_receipt" />
+                        </div>
+                        <div class="row">
+                            <label
+                                for="invoicexpress_sync_contact_details"
+                                string="Sync Email and Phone"
+                            />
+                            <field name="invoicexpress_sync_contact_details" />
+                        </div>
+                        <div class="row">
                             <button
                                 name="action_l10n_pt_invoicexpress_test_connection"
                                 type="object"

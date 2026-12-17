@@ -110,6 +110,21 @@ derived from the invoice lines' taxes instead.
   account lookup is best-effort: a v2-only answer still reports the
   plain connection success.
 
+### Receipt automation and contact detail sync
+
+- Both behaviors are configured per company in **Settings → Portugal
+  Certified Invoicing → InvoiceXpress API** and are enabled by default.
+- When automatic receipts are disabled, inbound payments settling
+  issued InvoiceXpress invoices still post and reconcile normally, but
+  no RG receipt is requested from InvoiceXpress and the payment carries
+  no fiscal document identity. Already-issued receipts are unaffected,
+  and re-enabling the option does not backfill past payments.
+- When contact detail sync is disabled, customer create/update payloads
+  omit `email` and `phone` even when those fields are populated in Odoo;
+  every other customer field still syncs. The option exists so databases
+  with unclean contact data can avoid provider-side validation failures.
+  When enabled, email and phone sync as before.
+
 ### Provider registration
 
 - The adapter self-registers through the framework's
@@ -239,3 +254,7 @@ derived from the invoice lines' taxes instead.
       rejection before HTTP, taxable-only omission.
 - [x] Verify on a fresh disposable database: install + module tests,
       pre-commit.
+- [x] Add company settings for automatic receipts and contact detail
+      sync, both enabled by default.
+- [x] Cover disabled receipt automation and omitted email/phone payloads
+      with feature-level tests.

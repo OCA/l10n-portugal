@@ -25,15 +25,15 @@ class ResPartner(models.Model):
         vals = {
             "name": self.name,
             "code": self.invoicexpress_code,
-            "email": self.email,
             "address": ", ".join(filter(None, [self.street, self.street2])),
             "city": self.city,
             "postal_code": self.zip,
             "country": self.country_id.invoicexpress_name,
             "fiscal_id": self.vat,
             "website": self.website,
-            "phone": self.phone,
         }
+        if self.env.company.invoicexpress_sync_contact_details:
+            vals.update({"email": self.email, "phone": self.phone})
         # InvoiceXpress document language (pt, es or en)
         # Outside PT and ES use english
         # Could be a requirement for some border authorities

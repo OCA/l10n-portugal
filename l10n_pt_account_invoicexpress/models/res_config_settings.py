@@ -27,6 +27,14 @@ class ResConfigSettings(models.TransientModel):
         related="company_id.invoicexpress_api_key",
         readonly=False,
     )
+    invoicexpress_auto_receipt = fields.Boolean(
+        related="company_id.invoicexpress_auto_receipt",
+        readonly=False,
+    )
+    invoicexpress_sync_contact_details = fields.Boolean(
+        related="company_id.invoicexpress_sync_contact_details",
+        readonly=False,
+    )
 
     def action_l10n_pt_invoicexpress_test_connection(self):
         self.ensure_one()

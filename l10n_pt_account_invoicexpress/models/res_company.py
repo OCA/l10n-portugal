@@ -13,3 +13,15 @@ class ResCompany(models.Model):
         groups="account.group_account_manager",
         copy=False,
     )
+    invoicexpress_auto_receipt = fields.Boolean(
+        string="Automatic InvoiceXpress Receipts",
+        default=True,
+        help="Automatically issue InvoiceXpress receipts when inbound payments "
+        "reconcile issued invoices.",
+    )
+    invoicexpress_sync_contact_details = fields.Boolean(
+        string="Sync InvoiceXpress Contact Details",
+        default=True,
+        help="Send the customer email and phone number when syncing contacts "
+        "to InvoiceXpress.",
+    )

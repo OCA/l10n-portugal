@@ -30,6 +30,15 @@ Odoo, prepare the account using the official
 Each Odoo company maps to one InvoiceXpress account. Do not change the
 account name on a company that already issued invoices.
 
+Two company options are enabled by default in the same Settings section:
+
+- **Automatic Receipts** issues an InvoiceXpress receipt when an inbound
+  payment reconciles an issued InvoiceXpress invoice. Disable it when
+  receipts should not be created automatically.
+- **Sync Email and Phone** includes the customer's email and phone number
+  in InvoiceXpress contact synchronization. Disable it when unclean local
+  contact data makes InvoiceXpress reject customer creation or updates.
+
 ## Connect an Odoo sales journal
 
 1. As an accounting administrator, open **Accounting > Configuration**.

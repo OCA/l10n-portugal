@@ -696,6 +696,26 @@ class TestInvoiceXpress(common.TransactionCase):
         ]
 
     @patch("requests.request")
+    def test_receipt_automation_can_be_disabled(self, mock_request):
+        """With automatic receipts off, paying an issued FT invoice
+        reconciles normally without requesting an InvoiceXpress receipt."""
+        mock_request.side_effect = mock_request_side_effect
+        self.assertTrue(self.company.invoicexpress_auto_receipt)
+        self.company.invoicexpress_auto_receipt = False
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_ft_invoice(tax)
+        invoice.action_post()
+        self.assertEqual(invoice.l10n_pt_doc_type, "FT")
+        mock_request.reset_mock()
+
+        payment = self._pay(invoice)
+        payment.invalidate_recordset()
+
+        self.assertIn(payment.state, ("paid", "reconciled"))
+        self.assertFalse(payment.l10n_pt_doc_id)
+        self.assertFalse(self._receipt_calls(mock_request))
+
+    @patch("requests.request")
     def test_payment_issues_receipt_for_settled_invoice(self, mock_request):
         """Paying an issued FT invoice receipts it through a partial payment."""
         mock_request.side_effect = mock_request_side_effect

@@ -446,6 +446,16 @@ in <strong>Account Name</strong> and <strong>API Key</strong>, then save.</li>
 </ol>
 <p>Each Odoo company maps to one InvoiceXpress account. Do not change the
 account name on a company that already issued invoices.</p>
+<p>Two company options are enabled by default in the same Settings section:</p>
+<ul class="simple">
+<li><strong>Automatic Receipts</strong> issues an InvoiceXpress receipt when an inbound
+payment reconciles an issued InvoiceXpress invoice. Disable it when
+receipts should not be created automatically.</li>
+<li><strong>Sync Email and Phone</strong> includes the customer’s email and phone
+number in InvoiceXpress contact synchronization. Disable it when
+unclean local contact data makes InvoiceXpress reject customer
+creation or updates.</li>
+</ul>
 </div>
 <div class="section" id="connect-an-odoo-sales-journal">
 <h3><a class="toc-backref" href="#toc-entry-4">Connect an Odoo sales journal</a></h3>
