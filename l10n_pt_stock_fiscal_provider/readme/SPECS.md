@@ -109,3 +109,14 @@ picking snapshotted it, and `button_validate` issued the document.
       `l10n_pt_stock_faturacerto`)
 - [ ] InvoiceXpress-equivalent transport adapter, transport document
       fields and email delivery
+
+### ST-PDF: Issuance PDF retry and chatter attachment
+
+**2026-12-17 decision:** Transport PDFs render asynchronously on the
+provider, so the issuance-time sync retries instead of almost always
+missing the copy, and the issuance chatter note carries it.
+
+- [x] `_l10n_pt_sync_document_pdf` retries a still-rendering PDF (the
+  provider's pending user error) up to four times, two seconds apart.
+- [x] `_l10n_pt_notify_document_issued` posts an internal note with the
+  provider PDF attached when the sync fetched it.

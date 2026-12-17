@@ -1,6 +1,7 @@
 # Copyright (C) 2026 Daniel Reis <dreis.pt@gmail.com>
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
+import sys
 from contextlib import ExitStack, contextmanager
 from io import BytesIO
 from unittest.mock import Mock, patch
@@ -305,6 +306,70 @@ class TestStockFiscalProvider(common.TransactionCase):
                 lambda message: "GT 2026A/1" in (message.body or "")
             )
         )
+
+    def test_validate_posts_chatter_note_with_pdf(self):
+        """The issuance note on the chatter carries the provider PDF."""
+        pdf = self._make_pdf()
+        with self._issued_picking(pdf) as (picking, _stub, document):
+            self.assertTrue(document.pdf_attachment_id)
+            note = picking.message_ids.filtered(
+                lambda message: "GT 2026A/9" in (message.body or "")
+            )[:1]
+            self.assertTrue(note)
+            self.assertEqual(note.subtype_id, self.env.ref("mail.mt_note"))
+            self.assertIn(document.pdf_attachment_id, note.attachment_ids)
+
+    def test_validate_retries_a_pending_pdf(self):
+        """A provider still rendering the PDF is retried until ready."""
+        pdf = self._make_pdf()
+        stub = Mock()
+
+        def fake_create(document):
+            self.fiscal_documents._register_document(
+                {
+                    "provider": PROVIDER_CODE,
+                    "company_id": self.company.id,
+                    "doc_type": "GT",
+                    "document_kind": "transport",
+                    "remote_id": "remote-gt-pending",
+                    "currency_id": self.company.currency_id.id,
+                },
+                source=document,
+            )
+            document._l10n_pt_store_document("remote-gt-pending", "GT 2026A/3")
+
+        stub._create_fiscal_document.side_effect = fake_create
+        attempts = []
+
+        def pending_then_ready(document):
+            attempts.append(1)
+            if len(attempts) < 3:
+                raise UserError(self.env._("still being generated"))
+            return pdf
+
+        stub._get_fiscal_document_pdf.side_effect = pending_then_ready
+        stock_module = sys.modules[
+            "odoo.addons.l10n_pt_stock_fiscal_provider.models.stock_picking"
+        ]
+        with (
+            patch.object(stock_module, "_PDF_RETRY_DELAY", 0),
+            self._provider_patch(stub),
+        ):
+            self._configure_type()
+            picking = self._picking()
+            picking.action_confirm()
+            for move in picking.move_ids:
+                move.move_line_ids.quantity = 1
+            picking.button_validate()
+        document = self.fiscal_documents.search(
+            [("related_ref", "=", f"stock.picking,{picking.id}")], limit=1
+        )
+        self.assertEqual(len(attempts), 3)
+        self.assertTrue(document.pdf_attachment_id)
+        note = picking.message_ids.filtered(
+            lambda message: "GT 2026A/3" in (message.body or "")
+        )[:1]
+        self.assertIn(document.pdf_attachment_id, note.attachment_ids)
 
     def test_validate_issues_when_type_configured_after_confirm(self):
         """A picking created and confirmed before the operation type

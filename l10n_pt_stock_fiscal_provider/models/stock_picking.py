@@ -2,10 +2,15 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
 import logging
+import time
 
 from odoo import api, exceptions, fields, models
 
 _logger = logging.getLogger(__name__)
+
+# Seconds between PDF rendering retries: providers generate documents
+# asynchronously and answer 202 until the copy is ready.
+_PDF_RETRY_DELAY = 2
 
 
 class StockPicking(models.Model):
@@ -490,12 +495,17 @@ class StockPicking(models.Model):
         number = self.l10n_pt_doc_number or self.l10n_pt_doc_id
         if not number and self.l10n_pt_doc_type:
             number = self.l10n_pt_doc_type
+        document = self.env["l10n_pt.fiscal.document"]._documents_for_refs(
+            [f"{self._name},{self.id}"], remote_id=str(self.l10n_pt_doc_id)
+        )[:1]
         self.message_post(
             body=self.env._(
                 "Legal document %(number)s issued through %(provider)s.",
                 number=number or "?",
                 provider=provider.name if provider else "?",
-            )
+            ),
+            attachment_ids=document.pdf_attachment_id.ids,
+            subtype_xmlid="mail.mt_note",
         )
 
     def _l10n_pt_ensure_document_pdf(self):
@@ -527,7 +537,19 @@ class StockPicking(models.Model):
                 provider = self._l10n_pt_provider()
                 if provider is None or not self.l10n_pt_doc_id:
                     return
-                content = provider._get_fiscal_document_pdf(self)
+                content = None
+                for attempt in range(4):
+                    try:
+                        content = provider._get_fiscal_document_pdf(self)
+                        break
+                    except exceptions.UserError:
+                        # A still-rendering PDF surfaces as a user error
+                        # (InvoiceXpress answers 202 until ready); retry
+                        # briefly so the issuance note can carry the
+                        # attachment instead of almost always missing it.
+                        if attempt == 3:
+                            break
+                        time.sleep(_PDF_RETRY_DELAY)
                 if not (isinstance(content, bytes) and content.startswith(b"%PDF-")):
                     return
                 document = self.env["l10n_pt.fiscal.document"]._documents_for_refs(
