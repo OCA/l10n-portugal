@@ -17,8 +17,15 @@ class Company(models.Model):
         provider = Provider._get_provider("invoicexpress")
         if not provider:
             return
+        # Fiscal providers only apply to Portuguese companies; writing
+        # credentials on any other must not fail the operation type
+        # country constraint.
         for company in self.filtered(
-            lambda c: c.invoicexpress_account_name and c.invoicexpress_api_key
+            lambda c: (
+                c.invoicexpress_account_name
+                and c.invoicexpress_api_key
+                and c.account_fiscal_country_id.code == "PT"
+            )
         ):
             pick_types_todo = self.env["stock.picking.type"].search(
                 [
