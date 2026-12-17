@@ -234,6 +234,9 @@ class TestInvoiceXpress(common.TransactionCase):
             }
         )
         usd = self.env.ref("base.USD")
+        # The foreign-currency premise needs a non-USD company; test
+        # databases default the main company to USD.
+        self.company.currency_id = self.env.ref("base.EUR")
         invoice = self.AccountMove.create(
             {
                 "move_type": "out_invoice",
