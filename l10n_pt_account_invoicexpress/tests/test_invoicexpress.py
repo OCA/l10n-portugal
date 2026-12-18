@@ -29,6 +29,10 @@ class TestInvoiceXpress(common.TransactionCase):
                 "invoicexpress_api_key": "APIKEY",
             }
         )
+        # The PDF retry budget is real in production but must not slow
+        # tests down.
+        self.env = self.env(context=dict(self.env.context, l10n_pt_pdf_retry_delay=0))
+
         Journal = self.env["account.journal"]
         self.sale_journals = Journal.search(
             [("type", "=", "sale"), ("company_id", "=", self.company.id)]
@@ -138,8 +142,11 @@ class TestInvoiceXpress(common.TransactionCase):
 
     @patch("requests.request")
     def test_pdf_download_waits_for_print_action(self, mock_request):
-        """Posting issues the document without fetching its PDF."""
+        """With the manual invoice PDF policy, posting issues the
+        document without fetching its PDF; printing fetches it."""
         mock_request.side_effect = mock_request_side_effect
+        provider = self.env["l10n_pt.fiscal.provider"]._get_provider("invoicexpress")
+        provider.invoice_policy = "manual"
         tax = self._make_invoice_tax("IVA23", 23)
         invoice = self._make_invoice_with_taxes(tax)
         invoice.action_post()
@@ -156,6 +163,22 @@ class TestInvoiceXpress(common.TransactionCase):
         self.assertFalse(pdf_calls())
         invoice.action_print_pdf()
         self.assertTrue(pdf_calls())
+
+    @patch("requests.request")
+    def test_automatic_pdf_policy_fetches_at_posting(self, mock_request):
+        """With the default automatic policy, posting polls the provider
+        PDF right after issuance and stores the certified copy."""
+        mock_request.side_effect = mock_request_side_effect
+        tax = self._make_invoice_tax("IVA23", 23)
+        invoice = self._make_invoice_with_taxes(tax)
+        with self._download_pdf():
+            invoice.action_post()
+        self.assertTrue(invoice.l10n_pt_doc_id)
+        pdf_calls = [
+            call for call in mock_request.call_args_list if "api/pdf" in call.args[1]
+        ]
+        self.assertTrue(pdf_calls)
+        self.assertTrue(invoice.invoice_pdf_report_id)
 
     @patch("requests.request")
     def test_same_exemption_sent_at_document_level(self, mock_request):

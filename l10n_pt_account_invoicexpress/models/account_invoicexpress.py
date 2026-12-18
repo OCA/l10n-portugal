@@ -424,13 +424,6 @@ class L10nPtFiscalProviderInvoiceXpress(models.Model):
                 remote_id,
             )
 
-    def _fetch_pdf_on_post_invoice(self, document):
-        if self.code != "invoicexpress":
-            return super()._fetch_pdf_on_post_invoice(document)
-        # The api/pdf endpoint is only hit on demand (Print); posting
-        # must not add provider round-trips to issuance.
-        return False
-
     def _fetch_pdf_on_cancel(self, document):
         if self.code != "invoicexpress":
             return super()._fetch_pdf_on_cancel(document)
