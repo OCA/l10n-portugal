@@ -4,10 +4,10 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 20.0\n"
+"Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 15:56+0000\n"
-"PO-Revision-Date: 2026-12-15 15:56+0000\n"
+"POT-Creation-Date: 2026-12-18 17:14+0000\n"
+"PO-Revision-Date: 2026-12-18 17:14+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -54,7 +54,11 @@ msgid ""
 "\n"
 "Instead of adding negative lines for applied down payments on the final\n"
 "invoice, this module generates a down payment credit note in addition to\n"
-"the regular invoice.\n"
+"the regular invoice. Once issued, the credit note number is explicitly\n"
+"referenced in the invoice note replacing the down payment lines. When\n"
+"the final invoice is emailed, the related credit note PDFs are\n"
+"automatically attached, so the customer receives the complete document\n"
+"package.\n"
 "\n"
 "**Table of contents**\n"
 "\n"
@@ -123,23 +127,78 @@ msgid "Advance Payment Invoice"
 msgstr ""
 
 #. module: l10n_pt_sale_downpayment
+#: model:ir.model.fields,field_description:l10n_pt_sale_downpayment.field_account_move_line__l10n_pt_is_advance_payment_note
+msgid "Advance Payment Note"
+msgstr ""
+
+#. module: l10n_pt_sale_downpayment
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
 #: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
 msgid "Advance Payment credit note to confirm"
 msgstr ""
 
 #. module: l10n_pt_sale_downpayment
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
 #: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
 msgid "Advance Payment credit notes to confirm"
 msgstr ""
 
 #. module: l10n_pt_sale_downpayment
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
 #: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
 msgid ""
-"Advance payment of %(amount)s already invoiced (%(invoices)s) and credited; "
-"open amount to pay: %(open_amount)s"
+"Advance payment credit notes %(credit_notes)s are already linked to invoices"
+" %(invoices)s. Cancel those invoices and credit notes before invoicing the "
+"sales order again."
+msgstr ""
+
+#. module: l10n_pt_sale_downpayment
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
+#: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
+msgid ""
+"Advance payment credit notes %(credit_notes)s are cancelled and cannot apply"
+" the advance payment. Cancel or delete the invoice and invoice the sales "
+"order again."
+msgstr ""
+
+#. module: l10n_pt_sale_downpayment
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
+#: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
+msgid ""
+"Advance payment credit notes %(credit_notes)s are used by active invoices "
+"%(invoices)s and cannot be cancelled. Cancel those invoices first."
+msgstr ""
+
+#. module: l10n_pt_sale_downpayment
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
+#: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
+msgid ""
+"Advance payment credit notes %(credit_notes)s are used by active invoices "
+"%(invoices)s and cannot be deleted. Cancel those invoices first."
+msgstr ""
+
+#. module: l10n_pt_sale_downpayment
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
+#: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
+msgid ""
+"Advance payment of %(amount)s already invoiced (%(invoices)s) and credited "
+"by credit note %(credit_notes)s; open amount to pay: %(open_amount)s"
+msgstr ""
+
+#. module: l10n_pt_sale_downpayment
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
+#: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
+msgid ""
+"Advance payment of %(amount)s already invoiced (%(invoices)s) and credited "
+"by credit notes %(credit_notes)s; open amount to pay: %(open_amount)s"
 msgstr ""
 
 #. module: l10n_pt_sale_downpayment
@@ -162,6 +221,7 @@ msgstr ""
 
 #. module: l10n_pt_sale_downpayment
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
 #: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
 #: model_terms:ir.ui.view,arch_db:l10n_pt_sale_downpayment.l10n_pt_advance_payment_confirm_view_form
 msgid "Confirm Advance Payment Credit Note"
@@ -174,12 +234,14 @@ msgstr ""
 
 #. module: l10n_pt_sale_downpayment
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
 #: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
 msgid "Confirm credit note"
 msgstr ""
 
 #. module: l10n_pt_sale_downpayment
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
 #: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
 msgid "Confirm credit notes"
 msgstr ""
@@ -212,6 +274,8 @@ msgstr ""
 
 #. module: l10n_pt_sale_downpayment
 #: model:ir.model.fields,field_description:l10n_pt_sale_downpayment.field_account_move__display_name
+#: model:ir.model.fields,field_description:l10n_pt_sale_downpayment.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:l10n_pt_sale_downpayment.field_account_move_send__display_name
 #: model:ir.model.fields,field_description:l10n_pt_sale_downpayment.field_l10n_pt_advance_payment_confirm__display_name
 #: model:ir.model.fields,field_description:l10n_pt_sale_downpayment.field_sale_order__display_name
 msgid "Display Name"
@@ -219,6 +283,8 @@ msgstr ""
 
 #. module: l10n_pt_sale_downpayment
 #: model:ir.model.fields,field_description:l10n_pt_sale_downpayment.field_account_move__id
+#: model:ir.model.fields,field_description:l10n_pt_sale_downpayment.field_account_move_line__id
+#: model:ir.model.fields,field_description:l10n_pt_sale_downpayment.field_account_move_send__id
 #: model:ir.model.fields,field_description:l10n_pt_sale_downpayment.field_l10n_pt_advance_payment_confirm__id
 #: model:ir.model.fields,field_description:l10n_pt_sale_downpayment.field_sale_order__id
 msgid "ID"
@@ -235,6 +301,11 @@ msgid "Journal Entry"
 msgstr ""
 
 #. module: l10n_pt_sale_downpayment
+#: model:ir.model,name:l10n_pt_sale_downpayment.model_account_move_line
+msgid "Journal Item"
+msgstr ""
+
+#. module: l10n_pt_sale_downpayment
 #: model:ir.model.fields,field_description:l10n_pt_sale_downpayment.field_l10n_pt_advance_payment_confirm__write_uid
 msgid "Last Updated by"
 msgstr ""
@@ -246,6 +317,7 @@ msgstr ""
 
 #. module: l10n_pt_sale_downpayment
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
 #: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
 msgid "Reversal of: %s"
 msgstr ""
@@ -256,7 +328,13 @@ msgid "Sales Order"
 msgstr ""
 
 #. module: l10n_pt_sale_downpayment
+#: model:ir.model,name:l10n_pt_sale_downpayment.model_account_move_send
+msgid "Shared Send Invoice Wizard Functions"
+msgstr ""
+
+#. module: l10n_pt_sale_downpayment
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_sale_downpayment/models/account_move.py:0
 #: code:addons/l10n_pt_sale_downpayment/models/account_move.py:0
 msgid "account.move"
 msgstr ""

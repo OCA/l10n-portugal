@@ -23,7 +23,5 @@ class L10nPtAdvancePaymentConfirm(models.TransientModel):
     def action_confirm(self):
         self.ensure_one()
         self.credit_note_ids.action_post()
-        self.move_ids.with_context(
-            l10n_pt_skip_advance_payment_credit_note_check=True
-        ).action_post()
+        self.move_ids.action_post()
         return {"type": "ir.actions.act_window_close"}
