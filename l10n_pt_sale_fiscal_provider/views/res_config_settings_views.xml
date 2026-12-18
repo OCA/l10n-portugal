@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.form.l10n_pt_sale_fiscal_provider</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='sale_management']" position="inside">
+                <block
+                    name="l10n_pt_sale_fiscal_provider"
+                    title="Portugal Fiscal Sales Documents"
+                    invisible="country_code != 'PT'"
+                >
+                    <field name="country_code" invisible="1" />
+                    <setting
+                        id="l10n_pt_sale_provider"
+                        company_dependent="1"
+                        help="Choose the provider for new fiscal sales documents in this company. Leave empty to disable issuance."
+                    >
+                        <field
+                            name="l10n_pt_sale_provider_id"
+                            domain="[('active', '=', True)]"
+                            options="{'no_create': True, 'no_open': True}"
+                        />
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+    <record id="res_config_settings_account_view_form" model="ir.ui.view">
+        <field
+            name="name"
+        >res.config.settings.form.l10n_pt_sale_fiscal_provider.account</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <xpath
+                expr="//block[@id='l10n_pt_account_fiscal_provider']"
+                position="before"
+            >
+                <field name="country_code" invisible="1" />
+            </xpath>
+            <xpath
+                expr="//block[@id='l10n_pt_account_fiscal_provider']"
+                position="inside"
+            >
+                <setting
+                    id="l10n_pt_sale_fiscal_provider_account"
+                    string="Sales Fiscal Provider"
+                    company_dependent="1"
+                    invisible="country_code != 'PT'"
+                    help="Choose the provider for new legal sales documents (quotations, proformas) in this company. Leave empty to disable issuance."
+                >
+                    <field
+                        name="l10n_pt_sale_provider_id"
+                        domain="[('active', '=', True)]"
+                        options="{'no_create': True, 'no_open': True}"
+                    />
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

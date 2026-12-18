@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template
+        id="report_saleorder_document"
+        inherit_id="sale.report_saleorder_document"
+    >
+        <xpath expr="//div[@id='informations']" position="before">
+            <div
+                t-if="doc.l10n_pt_pdf_uncertified"
+                style="border: 2px solid #d00; color: #d00; font-weight: bold; text-align: center; padding: 6px; margin-bottom: 8px;"
+            >
+                NON-CERTIFIED DOCUMENT — the certified fiscal PDF is
+                unavailable
+            </div>
+        </xpath>
+    </template>
+</odoo>
