@@ -309,13 +309,18 @@ class StockPicking(models.Model):
         # was created or confirmed, then pre-flight every picking this
         # call will validate, before any stock move is processed or
         # remote document issued — the same all-or-nothing ordering as
-        # account.move._post.
+        # account.move._post. Only the automatic guide policy issues at
+        # validation; the other modes defer issuance to the explicit
+        # action or the print, so validation is not pre-flighted or
+        # blocked on fiscal requirements here.
         self._l10n_pt_sync_doc_defaults()
         for picking in self:
             if picking.state in ("done", "cancel"):
                 continue
-            picking._l10n_pt_check_issue_ready()
             provider = picking._l10n_pt_provider()
+            if provider is not None and provider.guide_policy != "automatic":
+                continue
+            picking._l10n_pt_check_issue_ready()
             if (
                 picking.l10n_pt_doc_enabled
                 and not picking.l10n_pt_doc_id
@@ -331,6 +336,9 @@ class StockPicking(models.Model):
                     p.state == "done" and p.l10n_pt_doc_enabled and not p.l10n_pt_doc_id
                 )
             ):
+                provider = picking._l10n_pt_provider()
+                if provider is not None and provider.guide_policy != "automatic":
+                    continue
                 picking.l10n_pt_create_document()
                 picking._l10n_pt_sync_document_pdf()
                 picking._l10n_pt_notify_document_issued()
@@ -421,8 +429,39 @@ class StockPicking(models.Model):
         document registry row, fetching it on demand when issuance
         could not store it; when the fetch fails the report falls back
         to the native render marked uncertified — the same contract as
-        ``account.move.action_print_pdf``.
+        ``account.move.action_print_pdf``. Validated pickings without a
+        document follow the provider's guide policy: manual mode blocks
+        the print and On Print issues best-effort. Pickings not yet
+        validated always print the uncertified slip — no fiscal
+        document could represent them yet.
         """
+        for picking in self.filtered(
+            lambda p: (
+                p.state == "done" and p.l10n_pt_doc_enabled and not p.l10n_pt_doc_id
+            )
+        ):
+            provider = picking._l10n_pt_provider()
+            policy = provider.guide_policy if provider is not None else "automatic"
+            if policy == "manual":
+                raise exceptions.UserError(
+                    self.env._(
+                        "%(picking)s has no issued legal document. Use the "
+                        "Issue Legal Document action before printing.",
+                        picking=picking.display_name,
+                    )
+                )
+            if policy == "on_print":
+                try:
+                    with self.env.cr.savepoint():
+                        picking.l10n_pt_create_document()
+                        picking._l10n_pt_sync_document_pdf()
+                        picking._l10n_pt_notify_document_issued()
+                except Exception as error:  # noqa: BLE001 - best-effort issuance
+                    _logger.info(
+                        "Print-time guide issuance failed for %s: %s",
+                        picking.display_name,
+                        error,
+                    )
         for picking in self.filtered("l10n_pt_doc_id"):
             try:
                 with self.env.cr.savepoint():

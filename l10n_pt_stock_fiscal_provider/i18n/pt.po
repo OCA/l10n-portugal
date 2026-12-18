@@ -16,6 +16,359 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_type
+msgid ""
+"AT document type issued for deliveries of this operation type (transport "
+"documents). Empty lets the provider decide."
+msgstr ""
+"Tipo de documento AT emitido para as entregas deste tipo de operação "
+"(documentos de transporte). Vazio deixa o provedor decidir."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
+msgid "Cancellation"
+msgstr "Anulação"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_cancelled_date
+msgid "Cancellation Date"
+msgstr "Data de Anulação"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_cancel_reason
+msgid "Cancellation Reason"
+msgstr "Motivo de Anulação"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_cancelled_by
+msgid "Cancelled By"
+msgstr "Anulado por"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_series_id
+msgid ""
+"Default series for the documents issued by this operation type. Empty "
+"resolves the provider's own default at issuance time."
+msgstr ""
+"Série predefinida para os documentos emitidos por este tipo de operação. "
+"Vazio resolve a predefinição do próprio provedor no momento da emissão."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_l10n_pt_fiscal_document__display_name
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_l10n_pt_fiscal_series__display_name
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__display_name
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__display_name
+msgid "Display Name"
+msgstr "Nome"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
+msgid "Document"
+msgstr "Documento"
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+msgid "Document %(doc)s is missing the legal document type!"
+msgstr "O documento %(doc)s não tem o tipo de documento legal!"
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+msgid ""
+"Document %(doc)s requires a Document Series to be issued through "
+"%(provider)s; select one before validating."
+msgstr ""
+"O documento %(doc)s requer uma Série de Documento para ser emitido através "
+"de %(provider)s; selecione uma antes de validar."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_series_id
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_series_id
+msgid "Document Series"
+msgstr "Série de Documento"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_type
+msgid "Document Type"
+msgstr "Tipo de Documento"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
+msgid "Fiscal Documents"
+msgstr "Documentos Fiscais"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_series_id
+msgid ""
+"Fiscal series the document is issued on. Empty uses the provider default "
+"resolution."
+msgstr ""
+"Série fiscal em que o documento é emitido. Vazio usa a resolução predefinida"
+" do provedor."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_l10n_pt_fiscal_document__id
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_l10n_pt_fiscal_series__id
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__id
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__id
+msgid "ID"
+msgstr "ID"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
+msgid ""
+"Issue a new legal document for this delivery? Each issuance consumes a new "
+"document number on the provider."
+msgstr ""
+"Emitir um novo documento legal para esta entrega? Cada emissão consome um "
+"novo número de documento no provedor."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_effective_provider_id
+msgid "L10N Pt Doc Effective Provider"
+msgstr ""
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_effective_type
+msgid "L10N Pt Doc Effective Type"
+msgstr ""
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_enabled
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_enabled
+msgid "L10N Pt Doc Enabled"
+msgstr ""
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_series_enabled
+msgid "L10N Pt Doc Series Enabled"
+msgstr ""
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_fiscal_document_count
+msgid "L10N Pt Fiscal Document Count"
+msgstr ""
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_pdf_uncertified
+msgid "L10N Pt Pdf Uncertified"
+msgstr ""
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_id
+msgid "Legal Document ID"
+msgstr "ID do Documento Legal"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_number
+msgid "Legal Document Number"
+msgstr "Número do Documento Legal"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_provider_id
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_provider_id
+msgid "Legal Document Provider"
+msgstr "Provedor de Documentos Legais"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model,name:l10n_pt_stock_fiscal_provider.model_l10n_pt_fiscal_series
+msgid "Legal Document Series"
+msgstr "Série de Documentos Legais"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_type
+msgid "Legal Document Type"
+msgstr "Tipo de Documento Legal"
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+msgid "Legal document %(number)s issued through %(provider)s."
+msgstr "Documento legal %(number)s emitido através de %(provider)s."
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking_type.py:0
+msgid ""
+"Legal document providers can only be set on operation types of Portuguese "
+"companies."
+msgstr ""
+"Os provedores de documentos legais só podem ser definidos em tipos de "
+"operação de empresas portuguesas."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_provider_id
+msgid "Legal document service used for deliveries of this operation type."
+msgstr ""
+"Serviço de documentos legais usado para as entregas deste tipo de operação."
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking_type.py:0
+msgid ""
+"Legal document type on operation type %(type)s requires a legal document "
+"provider."
+msgstr ""
+"O tipo de documento legal no tipo de operação %(type)s requer um provedor de"
+" documentos legais."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_license_plate
+msgid "License Plate"
+msgstr "Matrícula"
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+msgid ""
+"Only validated deliveries can issue a legal document; %(picking)s is "
+"%(state)s."
+msgstr ""
+"Só entregas validadas podem emitir um documento legal; %(picking)s está "
+"%(state)s."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model,name:l10n_pt_stock_fiscal_provider.model_stock_picking_type
+msgid "Picking Type"
+msgstr "Tipo de Operação de Stock"
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+msgid "Pickings with a fiscal document cannot be deleted."
+msgstr "As transferências com documento fiscal não podem ser eliminadas."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.module.module,shortdesc:base.module_l10n_pt_stock_fiscal_provider
+msgid "Portugal - Stock Fiscal Provider"
+msgstr "Portugal - Provedor Fiscal de Stock"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
+msgid "Portugal Fiscal Document"
+msgstr "Documento Fiscal de Portugal"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_type_form
+msgid "Portugal Fiscal Documents"
+msgstr "Documentos Fiscais de Portugal"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.module.module,summary:base.module_l10n_pt_stock_fiscal_provider
+msgid ""
+"Provider-agnostic framework for Portuguese certified transport documents on "
+"deliveries"
+msgstr ""
+"Estrutura independente do provedor para documentos de transporte "
+"certificados portugueses em entregas"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model,name:l10n_pt_stock_fiscal_provider.model_l10n_pt_fiscal_document
+msgid "Reported Fiscal Document"
+msgstr "Documento Fiscal Comunicado"
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_pdf_uncertified
+msgid ""
+"Reports for this record render an uncertified copy: a fiscal document exists"
+" but its certified PDF was never stored."
+msgstr ""
+"Os relatórios deste registo produzem uma cópia não certificada: existe um "
+"documento fiscal mas o seu PDF certificado nunca foi guardado."
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking_type.py:0
+msgid ""
+"Select a legal document type on operation type %(type)s before setting a "
+"legal document provider."
+msgstr ""
+"Selecione um tipo de documento legal no tipo de operação %(type)s antes de "
+"definir um provedor de documentos legais."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_enabled
+msgid "Set when the selected provider is configured on the company."
+msgstr "Definido quando o provedor selecionado está configurado na empresa."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_fiscal_country_code
+msgid ""
+"The ISO country code in two chars. \n"
+"You can use this field for quick search."
+msgstr ""
+"O código ISO do país com dois caracteres. \n"
+"Pode usar este campo para pesquisa rápida."
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+msgid ""
+"The legal document provider %(code)s for %(picking)s is not installed. "
+"Reinstall it to cancel the document."
+msgstr ""
+"O provedor de documentos legais %(code)s para %(picking)s não está "
+"instalado. Reinstale-o para anular o documento."
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+msgid "The legal document provider %(code)s is not installed."
+msgstr "O provedor de documentos legais %(code)s não está instalado."
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+msgid "The legal document provider is not available for %(picking)s."
+msgstr "O provedor de documentos legais não está disponível para %(picking)s."
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+msgid ""
+"The legal document provider on %(picking)s does not match the provider "
+"configured on operation type %(type)s."
+msgstr ""
+"O provedor de documentos legais em %(picking)s não corresponde ao provedor "
+"configurado no tipo de operação %(type)s."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model,name:l10n_pt_stock_fiscal_provider.model_stock_picking
+msgid "Transfer"
+msgstr "Transferência"
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+msgid ""
+"Validated deliveries cannot be cancelled; cancel the legal document from the"
+" Portugal Fiscal page instead."
+msgstr ""
+"As entregas validadas não podem ser anuladas; anule o documento legal a "
+"partir da página Portugal Fiscal."
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_license_plate
+msgid ""
+"Vehicle plate reported on the transport document (AT VehicleID in the "
+"transport communication)."
+msgstr ""
+"Matrícula do veículo comunicada no documento de transporte (VehicleID AT na "
+"comunicação de transporte)."
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+msgid ""
+"%(picking)s has no issued legal document. Use the Issue Legal Document "
+"action before printing."
+msgstr ""
+"%(picking)s não tem documento legal emitido. Use a ação Emitir Documento "
+"Legal antes de imprimir."
+
+#. module: l10n_pt_stock_fiscal_provider
 #: model:ir.module.module,description:base.module_l10n_pt_stock_fiscal_provider
 msgid ""
 ".. image:: https://odoo-community.org/readme-banner-image\n"
@@ -102,15 +455,24 @@ msgid ""
 "  their operation type; provider changes on the operation type refresh\n"
 "  unissued draft pickings only.\n"
 "- On the picking form, the **Portugal Fiscal Document** page shows the\n"
-"  provider, derived document type, issued document id/number and the\n"
-"  cancellation audit. A per-document **Document Series** pick is\n"
-"  available while the picking is not done.\n"
+"  provider, derived document type, issued document id/number, the\n"
+"  **Legal Document Date** and the cancellation audit. A per-document\n"
+"  **Document Series** pick is available while the picking is not done.\n"
 "- Validating the picking issues the legal document on the provider; the\n"
 "  provider PDF is fetched best-effort and stored on the fiscal document\n"
 "  registry row.\n"
+"- **Print** on a validated picking serves the certified provider PDF —\n"
+"  the stored copy, or a fresh fetch stored on first print; pickings\n"
+"  without an issued document keep the native delivery slip.\n"
+"- A done picking without a document — or one needing an additional one —\n"
+"  gets it through **New Legal Transport Document** at the end of the\n"
+"  Document group (asks for confirmation) or the same-named Action menu\n"
+"  entry, which also covers bulk issuance from the list.\n"
 "- Analysing/cancelling: ``action_cancel`` voids the remote document\n"
 "  before the local cancel; pickings with fiscal documents cannot be\n"
-"  deleted.\n"
+"  deleted. Individual documents are annulled per registry row — **Fiscal\n"
+"  Documents → Cancel Legal Document** — which asks for the cancellation\n"
+"  reason sent to the provider.\n"
 "- The **Fiscal Documents** smart button lists the registry rows issued\n"
 "  from the picking.\n"
 "\n"
@@ -159,352 +521,31 @@ msgid ""
 msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_type
+#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_date
 msgid ""
-"AT document type issued for deliveries of this operation type (transport "
-"documents). Empty lets the provider decide."
+"Date reported on the legal document. Empty lets the provider pick its "
+"default (e.g. the scheduled shipping date)."
 msgstr ""
-"Tipo de documento AT emitido para as entregas deste tipo de operação (documentos de transporte). Vazio deixa o provedor decidir."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
-msgid "Cancel Legal Document(s)"
-msgstr "Anular Documento(s) Legal(is)"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
-msgid "Cancellation"
-msgstr "Anulação"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_cancelled_date
-msgid "Cancellation Date"
-msgstr "Data de Anulação"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_cancel_reason
-msgid "Cancellation Reason"
-msgstr "Motivo de Anulação"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_cancelled_by
-msgid "Cancelled By"
-msgstr "Anulado por"
 
 #. module: l10n_pt_stock_fiscal_provider
 #: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_fiscal_country_code
-msgid "Country Code"
-msgstr "Código do País"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_series_id
-msgid ""
-"Default series for the documents issued by this operation type. Empty "
-"resolves the provider's own default at issuance time."
+msgid "Fiscal Country Code"
 msgstr ""
-"Série predefinida para os documentos emitidos por este tipo de operação. Vazio resolve a predefinição do próprio provedor no momento da emissão."
 
 #. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_l10n_pt_fiscal_document__display_name
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_l10n_pt_fiscal_series__display_name
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__display_name
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__display_name
-msgid "Display Name"
-msgstr "Nome"
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_date
+msgid "Legal Document Date"
+msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
+#: model:ir.actions.server,name:l10n_pt_stock_fiscal_provider.action_l10n_pt_issue_document
 #: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
-msgid "Document"
-msgstr "Documento"
+msgid "New Legal Transport Document"
+msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
-msgid "Document %(doc)s is missing the legal document type!"
-msgstr "O documento %(doc)s não tem o tipo de documento legal!"
-
-#. module: l10n_pt_stock_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
-msgid ""
-"Document %(doc)s requires a Document Series to be issued through "
-"%(provider)s; select one before validating."
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/tests/test_stock_fiscal_provider.py:0
+#: code:addons/l10n_pt_stock_fiscal_provider/tests/test_stock_fiscal_provider.py:0
+msgid "still being generated"
 msgstr ""
-"O documento %(doc)s requer uma Série de Documento para ser emitido através de %(provider)s; selecione uma antes de validar."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_series_id
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_series_id
-msgid "Document Series"
-msgstr "Série de Documento"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_type
-msgid "Document Type"
-msgstr "Tipo de Documento"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
-msgid "Fiscal Documents"
-msgstr "Documentos Fiscais"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_series_id
-msgid ""
-"Fiscal series the document is issued on. Empty uses the provider default "
-"resolution."
-msgstr ""
-"Série fiscal em que o documento é emitido. Vazio usa a resolução predefinida do provedor."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_l10n_pt_fiscal_document__id
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_l10n_pt_fiscal_series__id
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__id
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__id
-msgid "ID"
-msgstr "ID"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
-msgid "Issue Legal Document"
-msgstr "Emitir Documento Legal"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
-msgid ""
-"Issue a new legal document for this delivery? Each issuance consumes a new "
-"document number on the provider."
-msgstr ""
-"Emitir um novo documento legal para esta entrega? Cada emissão consome um novo número de documento no provedor."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_effective_provider_id
-msgid "L10N Pt Doc Effective Provider"
-msgstr ""
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_effective_type
-msgid "L10N Pt Doc Effective Type"
-msgstr ""
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_enabled
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_enabled
-msgid "L10N Pt Doc Enabled"
-msgstr ""
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_series_enabled
-msgid "L10N Pt Doc Series Enabled"
-msgstr ""
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_fiscal_document_count
-msgid "L10N Pt Fiscal Document Count"
-msgstr ""
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_pdf_uncertified
-msgid "L10N Pt Pdf Uncertified"
-msgstr ""
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_id
-msgid "Legal Document ID"
-msgstr "ID do Documento Legal"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_number
-msgid "Legal Document Number"
-msgstr "Número do Documento Legal"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_provider_id
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_provider_id
-msgid "Legal Document Provider"
-msgstr "Provedor de Documentos Legais"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model,name:l10n_pt_stock_fiscal_provider.model_l10n_pt_fiscal_series
-msgid "Legal Document Series"
-msgstr "Série de Documentos Legais"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_type
-msgid "Legal Document Type"
-msgstr "Tipo de Documento Legal"
-
-#. module: l10n_pt_stock_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
-msgid "Legal document %(number)s issued through %(provider)s."
-msgstr "Documento legal %(number)s emitido através de %(provider)s."
-
-#. module: l10n_pt_stock_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking_type.py:0
-msgid ""
-"Legal document providers can only be set on operation types of Portuguese "
-"companies."
-msgstr ""
-"Os provedores de documentos legais só podem ser definidos em tipos de operação de empresas portuguesas."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_provider_id
-msgid "Legal document service used for deliveries of this operation type."
-msgstr ""
-"Serviço de documentos legais usado para as entregas deste tipo de operação."
-
-#. module: l10n_pt_stock_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking_type.py:0
-msgid ""
-"Legal document type on operation type %(type)s requires a legal document "
-"provider."
-msgstr ""
-"O tipo de documento legal no tipo de operação %(type)s requer um provedor de documentos legais."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_license_plate
-msgid "License Plate"
-msgstr "Matrícula"
-
-#. module: l10n_pt_stock_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
-msgid ""
-"Only validated deliveries can issue a legal document; %(picking)s is "
-"%(state)s."
-msgstr ""
-"Só entregas validadas podem emitir um documento legal; %(picking)s está %(state)s."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model,name:l10n_pt_stock_fiscal_provider.model_stock_picking_type
-msgid "Picking Type"
-msgstr "Tipo de Operação de Stock"
-
-#. module: l10n_pt_stock_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
-msgid "Pickings with a fiscal document cannot be deleted."
-msgstr "As transferências com documento fiscal não podem ser eliminadas."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.module.module,shortdesc:base.module_l10n_pt_stock_fiscal_provider
-msgid "Portugal - Stock Fiscal Provider"
-msgstr "Portugal - Provedor Fiscal de Stock"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
-msgid "Portugal Fiscal Document"
-msgstr "Documento Fiscal de Portugal"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_type_form
-msgid "Portugal Fiscal Documents"
-msgstr "Documentos Fiscais de Portugal"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.module.module,summary:base.module_l10n_pt_stock_fiscal_provider
-msgid ""
-"Provider-agnostic framework for Portuguese certified transport documents on "
-"deliveries"
-msgstr ""
-"Estrutura independente do provedor para documentos de transporte certificados portugueses em entregas"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model,name:l10n_pt_stock_fiscal_provider.model_l10n_pt_fiscal_document
-msgid "Reported Fiscal Document"
-msgstr "Documento Fiscal Comunicado"
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_pdf_uncertified
-msgid ""
-"Reports for this record render an uncertified copy: a fiscal document exists"
-" but its certified PDF was never stored."
-msgstr ""
-"Os relatórios deste registo produzem uma cópia não certificada: existe um documento fiscal mas o seu PDF certificado nunca foi guardado."
-
-#. module: l10n_pt_stock_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking_type.py:0
-msgid ""
-"Select a legal document type on operation type %(type)s before setting a "
-"legal document provider."
-msgstr ""
-"Selecione um tipo de documento legal no tipo de operação %(type)s antes de definir um provedor de documentos legais."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_doc_enabled
-msgid "Set when the selected provider is configured on the company."
-msgstr "Definido quando o provedor selecionado está configurado na empresa."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_fiscal_country_code
-msgid ""
-"The ISO country code in two chars. \n"
-"You can use this field for quick search."
-msgstr ""
-"O código ISO do país com dois caracteres. \n"
-"Pode usar este campo para pesquisa rápida."
-
-#. module: l10n_pt_stock_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
-msgid ""
-"The legal document provider %(code)s for %(picking)s is not installed. "
-"Reinstall it to cancel the document."
-msgstr ""
-"O provedor de documentos legais %(code)s para %(picking)s não está instalado. Reinstale-o para anular o documento."
-
-#. module: l10n_pt_stock_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
-msgid "The legal document provider %(code)s is not installed."
-msgstr "O provedor de documentos legais %(code)s não está instalado."
-
-#. module: l10n_pt_stock_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
-msgid "The legal document provider is not available for %(picking)s."
-msgstr ""
-"O provedor de documentos legais não está disponível para %(picking)s."
-
-#. module: l10n_pt_stock_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
-msgid ""
-"The legal document provider on %(picking)s does not match the provider "
-"configured on operation type %(type)s."
-msgstr ""
-"O provedor de documentos legais em %(picking)s não corresponde ao provedor configurado no tipo de operação %(type)s."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model,name:l10n_pt_stock_fiscal_provider.model_stock_picking
-msgid "Transfer"
-msgstr "Transferência"
-
-#. module: l10n_pt_stock_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
-msgid ""
-"Validated deliveries cannot be cancelled; cancel the legal document from the"
-" Portugal Fiscal page instead."
-msgstr ""
-"As entregas validadas não podem ser anuladas; anule o documento legal a partir da página Portugal Fiscal."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_license_plate
-msgid ""
-"Vehicle plate reported on the transport document (AT VehicleID in the "
-"transport communication)."
-msgstr ""
-"Matrícula do veículo comunicada no documento de transporte (VehicleID AT na comunicação de transporte)."
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
-msgid ""
-"Void every issued legal document for this delivery on the provider? This "
-"cannot be undone."
-msgstr ""
-"Anular todos os documentos legais emitidos para esta entrega no provedor? Esta ação não pode ser anulada."

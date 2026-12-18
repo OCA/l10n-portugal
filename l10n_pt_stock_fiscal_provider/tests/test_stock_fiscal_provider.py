@@ -473,3 +473,100 @@ class TestStockFiscalProvider(common.TransactionCase):
             self.assertEqual(action["type"], "ir.actions.report")
             document.invalidate_recordset()
             self.assertFalse(document.pdf_attachment_id)
+
+    def test_manual_policy_validate_does_not_issue_and_print_blocks(self):
+        """Manual guide policy: validation does not issue, printing is
+        blocked until the explicit action issues the document."""
+        self.provider.guide_policy = "manual"
+        stub = Mock()
+
+        def fake_create(document):
+            self.fiscal_documents._register_document(
+                {
+                    "provider": PROVIDER_CODE,
+                    "company_id": self.company.id,
+                    "doc_type": "GT",
+                    "document_kind": "transport",
+                    "remote_id": "remote-gt-manual",
+                    "currency_id": self.company.currency_id.id,
+                },
+                source=document,
+            )
+            document._l10n_pt_store_document("remote-gt-manual", "GT 2026A/11")
+
+        stub._create_fiscal_document.side_effect = fake_create
+        with self._provider_patch(stub):
+            self._configure_type()
+            picking = self._picking()
+            picking.action_confirm()
+            for move in picking.move_ids:
+                move.move_line_ids.quantity = 1
+            picking.button_validate()
+            picking.invalidate_recordset()
+            self.assertFalse(picking.l10n_pt_doc_id)
+            stub._create_fiscal_document.assert_not_called()
+
+            with self.assertRaisesRegex(UserError, "Issue Legal Document"):
+                picking.action_l10n_pt_print()
+
+            picking.action_l10n_pt_issue_document()
+            picking.invalidate_recordset()
+            self.assertTrue(picking.l10n_pt_doc_id)
+
+            action = picking.action_l10n_pt_print()
+            self.assertEqual(action["type"], "ir.actions.report")
+
+    def test_on_print_policy_issues_at_print_time(self):
+        """On Print guide policy: validation does not issue; the first
+        print of the validated delivery issues best-effort."""
+        self.provider.guide_policy = "on_print"
+        stub = Mock()
+
+        def fake_create(document):
+            self.fiscal_documents._register_document(
+                {
+                    "provider": PROVIDER_CODE,
+                    "company_id": self.company.id,
+                    "doc_type": "GT",
+                    "document_kind": "transport",
+                    "remote_id": "remote-gt-onprint",
+                    "currency_id": self.company.currency_id.id,
+                },
+                source=document,
+            )
+            document._l10n_pt_store_document("remote-gt-onprint", "GT 2026A/12")
+
+        stub._create_fiscal_document.side_effect = fake_create
+        with self._provider_patch(stub):
+            self._configure_type()
+            picking = self._picking()
+            picking.action_confirm()
+            for move in picking.move_ids:
+                move.move_line_ids.quantity = 1
+            picking.button_validate()
+            picking.invalidate_recordset()
+            self.assertFalse(picking.l10n_pt_doc_id)
+
+            action = picking.action_l10n_pt_print()
+            self.assertEqual(action["type"], "ir.actions.report")
+            picking.invalidate_recordset()
+            self.assertTrue(picking.l10n_pt_doc_id)
+
+    def test_on_print_failure_still_prints_the_slip(self):
+        """On Print guide policy: a failed issuance never blocks the
+        printout, which falls back to the uncertified slip."""
+        self.provider.guide_policy = "on_print"
+        stub = Mock()
+        stub._create_fiscal_document.side_effect = UserError("provider down")
+        with self._provider_patch(stub):
+            self._configure_type()
+            picking = self._picking()
+            picking.action_confirm()
+            for move in picking.move_ids:
+                move.move_line_ids.quantity = 1
+            picking.button_validate()
+
+            action = picking.action_l10n_pt_print()
+            self.assertEqual(action["type"], "ir.actions.report")
+            picking.invalidate_recordset()
+            self.assertFalse(picking.l10n_pt_doc_id)

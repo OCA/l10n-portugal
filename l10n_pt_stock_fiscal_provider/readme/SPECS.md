@@ -120,3 +120,18 @@ missing the copy, and the issuance chatter note carries it.
   provider's pending user error) up to four times, two seconds apart.
 - [x] `_l10n_pt_notify_document_issued` posts an internal note with the
   provider PDF attached when the sync fetched it.
+
+### ST-POLICY: Guide issuance policy modes
+
+**Status:** accepted
+**Date:** 2026-12-18
+**Related:** `l10n_pt_account_fiscal_provider/readme/SPECS.md`
+("Issuance and PDF-fetch eagerness")
+
+- [x] The provider's `guide_policy` governs validation-time issuance.
+  `automatic` (default) keeps the original behavior: pre-flight at
+  validation, blocking issuance, PDF poll. `manual` skips validation
+  issuance entirely and blocks the delivery-slip print of validated
+  docless pickings. `on_print` issues best-effort at print time.
+- [x] Non-validated pickings always print the uncertified slip in every
+  mode — no fiscal document could represent them yet.

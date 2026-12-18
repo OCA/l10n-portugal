@@ -4,16 +4,25 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 20.0\n"
+"Project-Id-Version: Odoo Server 20.0+e\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 15:52+0000\n"
-"PO-Revision-Date: 2026-12-15 15:52+0000\n"
+"POT-Creation-Date: 2026-12-18 09:47+0000\n"
+"PO-Revision-Date: 2026-12-18 09:47+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
+
+#. module: l10n_pt_stock_fiscal_provider
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+#: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
+msgid ""
+"%(picking)s has no issued legal document. Use the Issue Legal Document "
+"action before printing."
+msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #: model:ir.module.module,description:base.module_l10n_pt_stock_fiscal_provider
@@ -102,15 +111,24 @@ msgid ""
 "  their operation type; provider changes on the operation type refresh\n"
 "  unissued draft pickings only.\n"
 "- On the picking form, the **Portugal Fiscal Document** page shows the\n"
-"  provider, derived document type, issued document id/number and the\n"
-"  cancellation audit. A per-document **Document Series** pick is\n"
-"  available while the picking is not done.\n"
+"  provider, derived document type, issued document id/number, the\n"
+"  **Legal Document Date** and the cancellation audit. A per-document\n"
+"  **Document Series** pick is available while the picking is not done.\n"
 "- Validating the picking issues the legal document on the provider; the\n"
 "  provider PDF is fetched best-effort and stored on the fiscal document\n"
 "  registry row.\n"
+"- **Print** on a validated picking serves the certified provider PDF —\n"
+"  the stored copy, or a fresh fetch stored on first print; pickings\n"
+"  without an issued document keep the native delivery slip.\n"
+"- A done picking without a document — or one needing an additional one —\n"
+"  gets it through **New Legal Transport Document** at the end of the\n"
+"  Document group (asks for confirmation) or the same-named Action menu\n"
+"  entry, which also covers bulk issuance from the list.\n"
 "- Analysing/cancelling: ``action_cancel`` voids the remote document\n"
 "  before the local cancel; pickings with fiscal documents cannot be\n"
-"  deleted.\n"
+"  deleted. Individual documents are annulled per registry row — **Fiscal\n"
+"  Documents → Cancel Legal Document** — which asks for the cancellation\n"
+"  reason sent to the provider.\n"
 "- The **Fiscal Documents** smart button lists the registry rows issued\n"
 "  from the picking.\n"
 "\n"
@@ -167,11 +185,6 @@ msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
-msgid "Cancel Legal Document(s)"
-msgstr ""
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
 msgid "Cancellation"
 msgstr ""
 
@@ -191,8 +204,10 @@ msgid "Cancelled By"
 msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_fiscal_country_code
-msgid "Country Code"
+#: model:ir.model.fields,help:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_date
+msgid ""
+"Date reported on the legal document. Empty lets the provider pick its "
+"default (e.g. the scheduled shipping date)."
 msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
@@ -217,12 +232,14 @@ msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 msgid "Document %(doc)s is missing the legal document type!"
 msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 msgid ""
 "Document %(doc)s requires a Document Series to be issued through "
@@ -238,6 +255,11 @@ msgstr ""
 #. module: l10n_pt_stock_fiscal_provider
 #: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_type
 msgid "Document Type"
+msgstr ""
+
+#. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__l10n_pt_fiscal_country_code
+msgid "Fiscal Country Code"
 msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
@@ -258,11 +280,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__id
 #: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking_type__id
 msgid "ID"
-msgstr ""
-
-#. module: l10n_pt_stock_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
-msgid "Issue Legal Document"
 msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
@@ -304,6 +321,11 @@ msgid "L10N Pt Pdf Uncertified"
 msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_date
+msgid "Legal Document Date"
+msgstr ""
+
+#. module: l10n_pt_stock_fiscal_provider
 #: model:ir.model.fields,field_description:l10n_pt_stock_fiscal_provider.field_stock_picking__l10n_pt_doc_id
 msgid "Legal Document ID"
 msgstr ""
@@ -331,12 +353,14 @@ msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 msgid "Legal document %(number)s issued through %(provider)s."
 msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking_type.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking_type.py:0
 msgid ""
 "Legal document providers can only be set on operation types of Portuguese "
@@ -350,6 +374,7 @@ msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking_type.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking_type.py:0
 msgid ""
 "Legal document type on operation type %(type)s requires a legal document "
@@ -362,7 +387,14 @@ msgid "License Plate"
 msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
+#: model:ir.actions.server,name:l10n_pt_stock_fiscal_provider.action_l10n_pt_issue_document
+#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
+msgid "New Legal Transport Document"
+msgstr ""
+
+#. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 msgid ""
 "Only validated deliveries can issue a legal document; %(picking)s is "
@@ -376,6 +408,7 @@ msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 msgid "Pickings with a fiscal document cannot be deleted."
 msgstr ""
@@ -416,6 +449,7 @@ msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking_type.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking_type.py:0
 msgid ""
 "Select a legal document type on operation type %(type)s before setting a "
@@ -436,6 +470,7 @@ msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 msgid ""
 "The legal document provider %(code)s for %(picking)s is not installed. "
@@ -444,18 +479,21 @@ msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 msgid "The legal document provider %(code)s is not installed."
 msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 msgid "The legal document provider is not available for %(picking)s."
 msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 msgid ""
 "The legal document provider on %(picking)s does not match the provider "
@@ -469,6 +507,7 @@ msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
 #. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 #: code:addons/l10n_pt_stock_fiscal_provider/models/stock_picking.py:0
 msgid ""
 "Validated deliveries cannot be cancelled; cancel the legal document from the"
@@ -483,8 +522,8 @@ msgid ""
 msgstr ""
 
 #. module: l10n_pt_stock_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_stock_fiscal_provider.view_picking_form
-msgid ""
-"Void every issued legal document for this delivery on the provider? This "
-"cannot be undone."
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_stock_fiscal_provider/tests/test_stock_fiscal_provider.py:0
+#: code:addons/l10n_pt_stock_fiscal_provider/tests/test_stock_fiscal_provider.py:0
+msgid "still being generated"
 msgstr ""
