@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="action_l10n_pt_fiscal_series" model="ir.actions.act_window">
+        <field name="name">Portugal Document Series</field>
+        <field name="res_model">l10n_pt.fiscal.series</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No document series synced yet.
+            </p>
+            <p>
+                Series are mirrored from the configured legal document
+                providers. Sync to fetch the series available to this
+                company.
+            </p>
+        </field>
+    </record>
+    <record id="view_l10n_pt_fiscal_series_list" model="ir.ui.view">
+        <field name="name">l10n_pt.fiscal.series.list</field>
+        <field name="model">l10n_pt.fiscal.series</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false">
+                <header>
+                    <button
+                        name="action_sync_from_providers"
+                        type="object"
+                        string="Sync"
+                        class="btn-primary"
+                    />
+                </header>
+                <field name="provider_code" />
+                <field name="company_id" />
+                <field name="doc_type" />
+                <field name="code" />
+                <field name="name" />
+                <field name="active" string="Issuable" widget="boolean_toggle" />
+            </list>
+        </field>
+    </record>
+    <record id="view_l10n_pt_fiscal_series_form" model="ir.ui.view">
+        <field name="name">l10n_pt.fiscal.series.form</field>
+        <field name="model">l10n_pt.fiscal.series</field>
+        <field name="arch" type="xml">
+            <form create="false" edit="false" delete="false">
+                <sheet>
+                    <group>
+                        <field name="provider_id" />
+                        <field name="company_id" />
+                        <field name="remote_code" />
+                        <field name="code" />
+                        <field name="doc_type" />
+                        <field name="name" />
+                        <field name="active" />
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_l10n_pt_fiscal_series_search" model="ir.ui.view">
+        <field name="name">l10n_pt.fiscal.series.search</field>
+        <field name="model">l10n_pt.fiscal.series</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="provider_id" />
+                <field name="company_id" />
+                <field name="code" />
+                <field name="name" />
+                <filter
+                    name="inactive"
+                    string="Inactive"
+                    domain="[('active', '=', False)]"
+                />
+                <group>
+                    <filter
+                        name="group_provider"
+                        string="Provider"
+                        context="{'group_by': 'provider_id'}"
+                    />
+                    <filter
+                        name="group_company"
+                        string="Company"
+                        context="{'group_by': 'company_id'}"
+                    />
+                    <filter
+                        name="group_doc_type"
+                        string="Document Type"
+                        context="{'group_by': 'doc_type'}"
+                    />
+                </group>
+            </search>
+        </field>
+    </record>
+    <menuitem
+        id="menu_l10n_pt_fiscal_series"
+        name="Portugal Document Series"
+        parent="account.menu_finance_configuration"
+        action="action_l10n_pt_fiscal_series"
+        sequence="40"
+    />
+</odoo>

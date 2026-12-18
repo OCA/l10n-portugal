@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_l10n_pt_fiscal_document_user,l10n_pt.fiscal.document user,l10n_pt.fiscal.document,base.group_user,r,
+access_l10n_pt_fiscal_document_system,l10n_pt.fiscal.document system,l10n_pt.fiscal.document,base.group_system,crud,
+access_l10n_pt_fiscal_document_company,l10n_pt.fiscal.document company,l10n_pt.fiscal.document,,crud,"[('company_id', 'in', company_ids)]"
