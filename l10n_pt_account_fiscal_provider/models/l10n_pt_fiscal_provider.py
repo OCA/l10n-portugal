@@ -31,6 +31,62 @@ class L10nPtFiscalProvider(models.Model):
         "value through ``selection_add``.",
     )
     active = fields.Boolean(default=True)
+    # Document generation eagerness, one policy per document family.
+    # Each value encodes both the issuance timing and the PDF fetch
+    # behavior; see readme/SPECS.md "Issuance and PDF-fetch eagerness".
+    invoice_policy = fields.Selection(
+        selection=[
+            ("automatic", "Automatic"),
+            ("manual", "Manual"),
+        ],
+        string="Invoices PDF",
+        default="automatic",
+        required=True,
+        help="Invoice issuance is always automatic at posting and blocking. "
+        "This chooses when the certified PDF is fetched: Automatic polls the "
+        "provider right after issuance; Manual fetches on print demand or "
+        "through the explicit retry, keeping posting fast.",
+    )
+    receipt_policy = fields.Selection(
+        selection=[
+            ("automatic", "Automatic"),
+            ("on_print", "On Print"),
+            ("manual", "Manual"),
+        ],
+        string="Receipts",
+        default="automatic",
+        required=True,
+        help="Automatic: issue at payment posting or reconciliation, "
+        "blocking on failure, and poll the PDF. On Print: printing the "
+        "receipt issues it best-effort. Manual: receipts are only issued "
+        "through the explicit action and printing is blocked until then.",
+    )
+    guide_policy = fields.Selection(
+        selection=[
+            ("automatic", "Automatic"),
+            ("on_print", "On Print"),
+            ("manual", "Manual"),
+        ],
+        string="Guides",
+        default="automatic",
+        required=True,
+        help="Automatic: issue at picking validation, blocking on failure, "
+        "and poll the PDF. On Print: printing the delivery slip issues the "
+        "guide best-effort. Manual: guides are only issued through the "
+        "explicit action and printing is blocked until then.",
+    )
+    quotation_policy = fields.Selection(
+        selection=[
+            ("manual", "Manual"),
+            ("on_print", "On Print"),
+        ],
+        string="Quotations",
+        default="manual",
+        required=True,
+        help="Manual: printing or sending requires a current explicitly "
+        "issued document. On Print: printing or sending issues the document "
+        "best-effort and fetches the PDF in the same go.",
+    )
     # Common ``account.move`` ``move_type`` → AT document type mapping
     # shared by adapters; ``_get_document_type`` implementations return
     # the subset they support, or override entirely for other source
@@ -231,12 +287,6 @@ class L10nPtFiscalProvider(models.Model):
         the wrong render.
         """
         return
-
-    def _fetch_pdf_on_post_invoice(self, document):
-        """Return True to download and store the issued document's PDF
-        right after posting the invoice; False defers retrieval to the
-        Print action, keeping provider round-trips out of posting."""
-        return True
 
     def _fetch_pdf_on_cancel(self, document):
         """Return True to re-download the annulled document's PDF right

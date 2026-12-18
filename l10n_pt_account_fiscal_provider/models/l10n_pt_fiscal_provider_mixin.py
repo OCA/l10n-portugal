@@ -2,10 +2,17 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl).
 
 import logging
+import time
 
 from odoo import api, exceptions, fields, models
 
 _logger = logging.getLogger(__name__)
+
+# The provider renders PDFs asynchronously and answers "pending" right
+# after issuance. Tests zero it through the ``l10n_pt_pdf_retry_delay``
+# context key instead of patching.
+_PDF_RETRY_DELAY = 2
+_PDF_RETRY_ATTEMPTS = 4
 
 
 class L10nPtFiscalProviderMixin(models.AbstractModel):
@@ -235,6 +242,34 @@ class L10nPtFiscalProviderMixin(models.AbstractModel):
                     "Issue it before printing or sending it."
                 )
             )
+
+    def _l10n_pt_poll_document_pdf(self):
+        """Bounded best-effort fetch of the provider PDF after issuance.
+
+        Providers render PDFs asynchronously, so the first attempts may
+        fail or answer pending; retry briefly while no attachment
+        results. Reaching this method means issuance just succeeded
+        against a healthy provider, so fetch failures are almost always
+        the pending render. Any failure is contained: it never rolls
+        back the business operation that issued the document.
+        """
+        self.ensure_one()
+        attachment = None
+        delay = self.env.context.get("l10n_pt_pdf_retry_delay", _PDF_RETRY_DELAY)
+        for attempt in range(_PDF_RETRY_ATTEMPTS):
+            if attempt:
+                time.sleep(delay)
+            try:
+                with self.env.cr.savepoint():
+                    attachment = self._l10n_pt_ensure_document_pdf()
+            except Exception as error:  # noqa: BLE001 - best-effort sync
+                _logger.info(
+                    "Provider PDF unavailable for %s: %s", self.display_name, error
+                )
+                continue
+            if attachment:
+                break
+        return attachment
 
     def _l10n_pt_fetch_document_pdf(self, remote_id=None):
         """Download the document's provider PDF bytes.

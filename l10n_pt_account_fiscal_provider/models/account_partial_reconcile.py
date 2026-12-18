@@ -46,6 +46,7 @@ class AccountPartialReconcile(models.Model):
                     and payment._l10n_pt_provider()._auto_create_payment_receipts(
                         payment._l10n_pt_fiscal_journal()
                     )
+                    and payment._l10n_pt_provider().receipt_policy == "automatic"
                 )
             )
         if payments:
@@ -73,4 +74,6 @@ class AccountPartialReconcile(models.Model):
                     )
                 )
             payments.l10n_pt_create_document()
+            for payment in payments:
+                payment._l10n_pt_poll_document_pdf()
         return partials

@@ -247,3 +247,111 @@ resolves.
 - [x] Add regression tests (`tests/test_provider_invoice_pdf.py`)
 - [x] Implement provider PDF policy and PT proforma rule
 - [x] Green round on `l10n-pt-provider-pdf-verify`
+
+# Issuance and PDF-fetch eagerness — spec
+
+**Status:** accepted
+**Date:** 2026-12-17
+**Scope:** `l10n_pt_account_fiscal_provider` (configuration, invoice/receipt
+enforcement), `l10n_pt_stock_fiscal_provider` (guides),
+`l10n_pt_sale_fiscal_provider` (quotations)
+**Related:** `l10n_pt_sale_fiscal_provider/readme/SPECS.md` (SF-14),
+`l10n_pt_stock_fiscal_provider/readme/SPECS.md` (ST-PDF)
+
+## Context
+
+- Today each document family hard-codes how eagerly fiscal documents are
+  generated. Invoices and receipts self-issue at posting; guides self-issue
+  at validation; quotations only issue through an explicit action.
+- PDF fetching is similarly hard-coded: eager bounded polling after
+  issuance, on-demand at print time, or manual retry.
+- Operators want this as provider configuration. Two independent concerns
+  drive it — **issuing** the document and **fetching the PDF** — but they
+  surface as one selection per document family whose values encode both
+  axes as a package.
+- Provider rows are global singletons, so the configuration is global per
+  provider rather than per company.
+
+## Spec
+
+### One policy selection per document family
+
+The provider record carries four selection fields, one per document
+family: `invoice_policy`, `receipt_policy`, `guide_policy` and
+`quotation_policy`. Each value encodes the issuance timing and the PDF
+fetch behavior together:
+
+- `automatic` — issue at the business event, blocking it on failure.
+  After issuance, poll the provider PDF with the bounded retry (4
+  attempts, 2s apart) so the certified copy is attached to the document
+  and the chatter note.
+- `on_print` — no issuance at the business event. Printing or sending
+  triggers issuance best-effort and fetches the PDF in the same go. A
+  failed issuance or fetch never blocks the printout, which falls back
+  to the uncertified rendering.
+- `manual` — issuance only through the explicit action. Printing or
+  sending without a current valid document is blocked with an error
+  naming the action. The PDF is fetched on demand: print-time single
+  attempt or the explicit *Retry Fiscal PDF* action.
+
+Explicit issuance always attempts the bounded PDF poll regardless of
+mode: it is a deliberate action and the user is already waiting.
+
+### Per-family applicability
+
+- **Invoices, credit notes, debit notes** (`invoice_policy`): issuance is
+  fixed automatic at posting and blocking — the invoice legally cannot
+  exist without its fiscal document. The selection only chooses the PDF
+  axis: `automatic` (default) polls after issuance; `manual` never polls,
+  keeping posting fast and fetching on print demand or retry.
+- **Receipts** (`receipt_policy`): all three modes, default `automatic`.
+  In `manual` and `on_print` modes payments/reconciliation do not create
+  receipts. The payment form always offers explicit actions: an *Issue
+  Receipt* button to issue on demand and a print action for the receipt,
+  so manual operation does not depend on the reconciliation automation.
+  The existing provider opt-out (`_auto_create_payment_receipts`) and
+  the InvoiceXpress company toggle remain orthogonal master switches.
+- **Guides** (`guide_policy`): all three modes, default `automatic` at
+  validation. `manual` and `on_print` apply the same print rules as
+  quotations to the delivery slip.
+- **Quotations** (`quotation_policy`): `manual` (default, current SF-14
+  behavior) or `on_print` — no `automatic` value, since quotations have
+  no issuing business event; print/send is their emission moment.
+
+### Interactions
+
+- Switching policies never affects already-issued documents.
+- The blocking error in `manual` mode names the exact issuing action,
+  as quotations already do.
+- Print/send of documents whose family is in `manual` mode is blocked
+  even in batch operations — a hard stop is preferable to silently mixed
+  uncertified output.
+
+## Alternatives considered
+
+- **Separate selections for the issuance axis and the PDF axis.**
+  Rejected: most combinations are meaningless (e.g. manual issuance with
+  eager PDF has no event to be eager at), so a single selection encoding
+  both axes is simpler and impossible to miscombine.
+- **An `automatic` value for quotations issuing at order confirmation.**
+  Rejected: confirmation is not a fiscal emission event and would
+  consume numbering for orders never sent to the customer.
+- **Per-company or per-journal configuration.** Rejected for v1: provider
+  rows are global singletons; per-journal granularity can layer on later
+  without invalidating the provider-level default.
+- **Fixed-automatic receipts like invoices.** Rejected: receipt volume
+  is high and not all deployments legalize receipts; explicit issuance
+  and print-time issuance are legitimate operating modes.
+
+## Tasks
+
+- [x] Provider: four policy fields, defaults, form view exposure
+- [x] Account: invoice PDF fetch honors `invoice_policy`
+- [x] Account: receipt creation honors `receipt_policy`; payment form
+  gains *Issue Receipt* and print actions
+- [x] Stock: validation issuance honors `guide_policy`; delivery-slip
+  print implements `on_print`/`manual` rules
+- [x] Sale: `on_print` mode reintroduces print/send-time issuance
+  (best-effort) alongside the current `manual` blocking behavior
+- [ ] Tests per family and mode; SPECS cross-references in the sale and
+  stock modules

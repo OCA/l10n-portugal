@@ -413,6 +413,28 @@ documents to an external service.</p>
 when there is one. A standalone payment (no linked invoice) falls back
 to its own journal, so a bank or cash journal also needs a provider
 configured for its receipts to be issued.</p>
+<p>Document generation eagerness is configured per provider in
+**Accounting</p>
+<blockquote>
+Reporting &gt; Fiscal Providers** (visible in debug mode). Each
+document family has its own policy:</blockquote>
+<ul class="simple">
+<li><strong>Invoices PDF</strong>: issuance is always automatic and blocking at
+posting; the policy only chooses when the certified PDF is fetched —
+Automatic polls right after issuance, Manual fetches on print demand
+or through the explicit retry.</li>
+<li><strong>Receipts</strong>: Automatic issues at payment posting or reconciliation.
+On Print issues best-effort when the receipt is printed. Manual only
+issues through the payment’s <strong>Issue Receipt</strong> button and blocks
+printing until then.</li>
+<li><strong>Guides</strong>: Automatic issues at picking validation. On Print issues
+best-effort when the delivery slip is printed. Manual only issues
+through the explicit action and blocks printing validated deliveries
+until then.</li>
+<li><strong>Quotations</strong>: Manual (default) requires explicit issuance before
+printing or sending. On Print issues best-effort at print or send
+time.</li>
+</ul>
 </div>
 <div class="section" id="usage">
 <h2><a class="toc-backref" href="#toc-entry-2">Usage</a></h2>

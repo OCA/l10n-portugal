@@ -22,7 +22,8 @@ msgid ""
 "%(attachment_name)s (detached by %(user)s on "
 "%(date)s)%(attachment_extension)s"
 msgstr ""
-"%(attachment_name)s (destacado por %(user)s em %(date)s)%(attachment_extension)s"
+"%(attachment_name)s (destacado por %(user)s em "
+"%(date)s)%(attachment_extension)s"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
@@ -30,7 +31,988 @@ msgstr ""
 msgid ""
 "%(doc)s already carries legal document %(number)s; it cannot be relinked."
 msgstr ""
-"%(doc)s já tem o documento legal %(number)s; não é possível voltar a associá-lo."
+"%(doc)s já tem o documento legal %(number)s; não é possível voltar a "
+"associá-lo."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid ""
+"A credit note must reverse a posted customer invoice; %(doc)s has no valid "
+"original invoice."
+msgstr ""
+"Uma nota de crédito deve anular uma fatura de cliente contabilizada; %(doc)s"
+" não tem uma fatura original válida."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid ""
+"A debit note must reference a posted customer invoice; %(doc)s has no valid "
+"original invoice."
+msgstr ""
+"Uma nota de débito deve referenciar uma fatura de cliente contabilizada; "
+"%(doc)s não tem uma fatura original válida."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.constraint,message:l10n_pt_account_fiscal_provider.constraint_l10n_pt_fiscal_provider_unique_code
+msgid "A legal document provider code must be unique."
+msgstr "O código de um provedor de documentos legais tem de ser único."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.constraint,message:l10n_pt_account_fiscal_provider.constraint_l10n_pt_fiscal_series_unique_remote
+msgid "A provider series can only be mirrored once per company."
+msgstr "Uma série de provedor só pode ser espelhada uma vez por empresa."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__doc_type
+msgid ""
+"AT document type this series serves. Empty means the series serves every "
+"document type."
+msgstr ""
+"Tipo de documento AT que a série serve. Vazio significa que a série serve "
+"todos os tipos de documento."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__active
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__active
+msgid "Active"
+msgstr "Ativo"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_payment.py:0
+#: model:ir.actions.act_window,name:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_action
+#: model:ir.actions.act_window,name:l10n_pt_account_fiscal_provider.l10n_pt_payment_cancel_action
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_view_form
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_payment_cancel_view_form
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_payment_form_l10n_pt_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form
+msgid "Cancel"
+msgstr "Cancelar"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_view_form
+msgid "Cancel Entries"
+msgstr "Anular Lançamentos"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_l10n_pt_move_cancel
+msgid "Cancel Journal Entry"
+msgstr "Anular Lançamento de Diário"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_l10n_pt_payment_cancel
+msgid "Cancel Payment"
+msgstr "Anular Pagamento"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_payment_cancel_view_form
+msgid "Cancel Payments"
+msgstr "Anular Pagamentos"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form
+msgid "Cancellation"
+msgstr "Anulação"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_cancelled_date
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_cancelled_date
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_cancelled_date
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_cancelled_date
+msgid "Cancellation Date"
+msgstr "Data de Anulação"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_cancel_reason
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_cancel_reason
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_cancel_reason
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_cancel_reason
+msgid "Cancellation Reason"
+msgstr "Motivo de Anulação"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_cancelled_by
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_cancelled_by
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_cancelled_by
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_cancelled_by
+msgid "Cancelled By"
+msgstr "Anulado por"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__code
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__code
+msgid "Code"
+msgstr "Código"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__company_id
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_l10n_pt_fiscal_series_search
+msgid "Company"
+msgstr "Empresa"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__create_uid
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__create_uid
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__create_uid
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__create_uid
+msgid "Created by"
+msgstr "Criado por"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__create_date
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__create_date
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__create_date
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__create_date
+msgid "Created on"
+msgstr "Criado em"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_credit_note_id
+msgid "Credit Note Series"
+msgstr "Série de Notas de Crédito"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_debit_note_id
+msgid "Debit Note Series"
+msgstr "Série de Notas de Débito"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_credit_note_id
+msgid ""
+"Default series for credit notes. Empty resolves the provider's own default "
+"at issuance time."
+msgstr ""
+"Série predefinida para notas de crédito. Vazio resolve a predefinição do "
+"próprio provedor no momento da emissão."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_debit_note_id
+msgid ""
+"Default series for debit notes. Empty resolves the provider's own default at"
+" issuance time."
+msgstr ""
+"Série predefinida para notas de débito. Vazio resolve a predefinição do "
+"próprio provedor no momento da emissão."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_invoice_id
+msgid ""
+"Default series for invoices; FR (invoice-receipt) series are accepted as the"
+" invoice alternative. Empty resolves the provider's own default at issuance "
+"time."
+msgstr ""
+"Série predefinida para faturas; séries FR (fatura-recibo) são aceites como "
+"alternativa para faturas. Vazio resolve a predefinição do próprio provedor "
+"no momento da emissão."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_receipt_id
+msgid ""
+"Default series for payment receipts. Empty resolves the provider's own "
+"default at issuance time."
+msgstr ""
+"Série predefinida para recibos de pagamento. Vazio resolve a predefinição do"
+" próprio provedor no momento da emissão."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_view_form
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_payment_cancel_view_form
+msgid "Discard"
+msgstr "Descartar"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move_line__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move_send__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_partial_reconcile__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment_register__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_ir_actions_report__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__display_name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__display_name
+msgid "Display Name"
+msgstr "Nome"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__doc_type
+msgid "Doc Type"
+msgstr "Tipo de Doc."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form
+msgid "Document"
+msgstr "Documento"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "Document %(doc)s is missing the legal document type!"
+msgstr "O documento %(doc)s não tem o tipo de documento legal!"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
+msgid ""
+"Document %(doc)s requires a Document Series to be issued through "
+"%(provider)s; select one before confirming."
+msgstr ""
+"O documento %(doc)s requer uma Série de Documento para ser emitido através "
+"de %(provider)s; selecione uma antes de confirmar."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_series_id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_series_id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_series_id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_series_id
+msgid "Document Series"
+msgstr "Série de Documento"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_type
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_type
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_type
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_type
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_l10n_pt_fiscal_series_search
+msgid "Document Type"
+msgstr "Tipo de Documento"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
+msgid "Document series"
+msgstr "Séries de documento"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
+msgid "Document series are mirrored from the providers:"
+msgstr "As séries de documento são espelhadas a partir dos provedores:"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_payment_form_l10n_pt_fiscal_document
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form_l10n_pt_fiscal_document
+msgid "Fiscal Documents"
+msgstr "Documentos Fiscais"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_series_id
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_series_id
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_series_id
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_series_id
+msgid ""
+"Fiscal series the document is issued on. Empty uses the provider default "
+"resolution."
+msgstr ""
+"Série fiscal em que o documento é emitido. Vazio usa a resolução predefinida"
+" do provedor."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_payment_register__l10n_pt_doc_series_id
+msgid ""
+"Fiscal series the payment receipt is issued on. Empty uses the provider "
+"default resolution."
+msgstr ""
+"Série fiscal em que o recibo de pagamento é emitido. Vazio usa a resolução "
+"predefinida do provedor."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move_line__id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move_send__id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_partial_reconcile__id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment_register__id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_ir_actions_report__id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__id
+msgid "ID"
+msgstr "ID"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_l10n_pt_fiscal_series_search
+msgid "Inactive"
+msgstr "Inativo"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_invoice_id
+msgid "Invoice Series"
+msgstr "Série de Faturas"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_journal.py:0
+msgid ""
+"Invoice, credit note and debit note series can only be pinned on sales "
+"journals; %(journal)s is a %(type)s journal."
+msgstr ""
+"As séries de faturas, notas de crédito e notas de débito só podem ser "
+"fixadas em diários de vendas; %(journal)s é um diário do tipo %(type)s."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_l10n_pt_fiscal_series_list
+msgid "Issuable"
+msgstr "Emitível"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
+msgid ""
+"Issue legally certified documents through a connected invoicing service."
+msgstr ""
+"Emitir documentos certificados legalmente através de um serviço de faturação"
+" ligado."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_journal
+msgid "Journal"
+msgstr "Diário"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__move_ids
+msgid "Journal Entries"
+msgstr "Lançamentos de Diário"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_move
+msgid "Journal Entry"
+msgstr "Lançamento de Diário"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_move_line
+msgid "Journal Item"
+msgstr "Item de Diário"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_enabled
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_enabled
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_enabled
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_enabled
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_enabled
+msgid "L10N Pt Doc Enabled"
+msgstr ""
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment_register__l10n_pt_doc_provider_id
+msgid "L10N Pt Doc Provider"
+msgstr ""
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_series_enabled
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_series_enabled
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_series_enabled
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment_register__l10n_pt_doc_series_enabled
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_series_enabled
+msgid "L10N Pt Doc Series Enabled"
+msgstr ""
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_series_sibling_type
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_series_sibling_type
+msgid "L10N Pt Doc Series Sibling Type"
+msgstr ""
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_series_type
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_series_type
+msgid "L10N Pt Doc Series Type"
+msgstr ""
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_fiscal_document_count
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_fiscal_document_count
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_fiscal_document_count
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_fiscal_document_count
+msgid "L10N Pt Fiscal Document Count"
+msgstr ""
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_pdf_uncertified
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_pdf_uncertified
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_pdf_uncertified
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_pdf_uncertified
+msgid "L10N Pt Pdf Uncertified"
+msgstr ""
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__write_uid
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__write_uid
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__write_uid
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__write_uid
+msgid "Last Updated by"
+msgstr "Última Atualização por"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__write_date
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__write_date
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__write_date
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__write_date
+msgid "Last Updated on"
+msgstr "Última Atualização em"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_id
+msgid "Legal Document ID"
+msgstr "ID do Documento Legal"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move_line__l10n_pt_doc_line_id
+msgid "Legal Document Line ID"
+msgstr "ID da Linha do Documento Legal"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_l10n_pt_fiscal_provider_mixin
+msgid "Legal Document Mixin"
+msgstr "Mixin de Documento Legal"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_number
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_number
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_number
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_number
+msgid "Legal Document Number"
+msgstr "Número do Documento Legal"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_l10n_pt_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_provider_id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_provider_id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_provider_id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_provider_id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_provider_id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__provider_id
+msgid "Legal Document Provider"
+msgstr "Provedor de Documentos Legais"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
+msgid "Legal Document Providers"
+msgstr "Provedores de Documentos Legais"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_l10n_pt_fiscal_series
+msgid "Legal Document Series"
+msgstr "Série de Documentos Legais"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "Legal document PDF pending"
+msgstr "PDF do documento legal pendente"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_journal.py:0
+msgid "Legal document providers can only be set on Portuguese journals."
+msgstr ""
+"Os provedores de documentos legais só podem ser definidos em diários "
+"portugueses."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_provider_id
+msgid "Legal document service used for documents on this journal."
+msgstr "Serviço de documentos legais usado para documentos neste diário."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_move_line__l10n_pt_doc_line_id
+msgid ""
+"Line identifier on the provider's legal document, stored at issuance. "
+"Providers use it for line-level references such as credit note "
+"rectification."
+msgstr ""
+"Identificador da linha no documento legal do provedor, guardado na emissão. "
+"Os provedores usam-no para referências a nível de linha, como a retificação "
+"em notas de crédito."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__metadata
+msgid "Metadata"
+msgstr "Metadados"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
+msgid "Moves with a fiscal document cannot be deleted."
+msgstr "Os lançamentos com documento fiscal não podem ser eliminados."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
+msgid "Moves with a fiscal document cannot be reset to draft."
+msgstr "Os lançamentos com documento fiscal não podem voltar a rascunho."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.report_invoice_document
+msgid ""
+"NON-CERTIFIED DOCUMENT — the certified fiscal PDF is\n"
+"                unavailable"
+msgstr ""
+"DOCUMENTO NÃO CERTIFICADO — o PDF fiscal certificado\n"
+"                está indisponível"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__name
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__name
+msgid "Name"
+msgstr "Nome"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.actions.act_window,help:l10n_pt_account_fiscal_provider.action_l10n_pt_fiscal_series
+msgid "No document series synced yet."
+msgstr "Ainda não existem séries de documento sincronizadas."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
+msgid "No legal document provider is configured on this company."
+msgstr "Não existe provedor de documentos legais configurado nesta empresa."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
+msgid "Only draft journal entries can be cancelled."
+msgstr "Só é possível anular lançamentos de diário em rascunho."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
+msgid "Only internal users can synchronize document series."
+msgstr "Só utilizadores internos podem sincronizar séries de documento."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "Open"
+msgstr "Abrir"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_partial_reconcile
+msgid "Partial Reconcile"
+msgstr "Reconciliação Parcial"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_payment_register
+msgid "Pay"
+msgstr "Pagar"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_payment
+msgid "Payment"
+msgstr "Pagamento"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_partial_reconcile.py:0
+msgid ""
+"Payment %(payment)s settles issued fiscal documents and requires a Receipt "
+"Series to be issued through %(provider)s; select one and retry."
+msgstr ""
+"O pagamento %(payment)s liquida documentos fiscais emitidos e requer uma "
+"Série de Recibo para ser emitido através de %(provider)s; selecione uma e "
+"tente novamente."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__payment_ids
+msgid "Payments"
+msgstr "Pagamentos"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_payment.py:0
+msgid "Payments with a fiscal document cannot be deleted."
+msgstr "Os pagamentos com documento fiscal não podem ser eliminados."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.module.module,shortdesc:base.module_l10n_pt_account_fiscal_provider
+msgid "Portugal - Account Fiscal Provider"
+msgstr "Portugal - Provedor Fiscal de Contabilidade"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
+msgid "Portugal Certified Invoicing"
+msgstr "Faturação Certificada em Portugal"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.actions.act_window,name:l10n_pt_account_fiscal_provider.action_l10n_pt_fiscal_series
+#: model:ir.ui.menu,name:l10n_pt_account_fiscal_provider.menu_l10n_pt_fiscal_series
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
+msgid "Portugal Document Series"
+msgstr "Séries de Documentos de Portugal"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_payment_form_l10n_pt_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form
+msgid "Portugal Fiscal Document"
+msgstr "Documento Fiscal de Portugal"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_journal_form
+msgid "Portugal Fiscal Documents"
+msgstr "Documentos Fiscais de Portugal"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_payment_form_l10n_pt_fiscal
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form
+msgid "Print"
+msgstr "Imprimir"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__provider_code
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_l10n_pt_fiscal_series_search
+msgid "Provider"
+msgstr "Provedor"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__remote_code
+msgid "Provider Series Code"
+msgstr "Código da Série no Provedor"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__code
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__provider_code
+msgid ""
+"Provider adapter code; each adapter module adds its own value through "
+"``selection_add``."
+msgstr ""
+"Código do adaptador do provedor; cada módulo adaptador adiciona o seu "
+"próprio valor através de ``selection_add``."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
+msgid ""
+"Provider addons add their credentials and options in\n"
+"                            this section. Select the provider on each sales\n"
+"                            journal:"
+msgstr ""
+"Os módulos de provedor adicionam as suas credenciais e opções\n"
+"                            nesta secção. Selecione o provedor em cada diário de\n"
+"                            vendas:"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.module.module,summary:base.module_l10n_pt_account_fiscal_provider
+msgid "Provider-agnostic framework for Portuguese certified documents"
+msgstr ""
+"Estrutura independente do provedor para documentos certificados portugueses"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__remote_code
+msgid "Provider-native series identifier sent at issuance."
+msgstr "Identificador da série no provedor, enviado na emissão."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__metadata
+msgid ""
+"Provider-specific series attributes kept for display and debugging (year, AT"
+" state, recovery flag, ...)."
+msgstr ""
+"Atributos da série específicos do provedor, mantidos para visualização e "
+"depuração (ano, estado AT, marca de recuperação, ...)."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__reason
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__reason
+msgid "Reason"
+msgstr "Motivo"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_view_form
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_payment_cancel_view_form
+msgid "Reason for cancelling"
+msgstr "Motivo do cancelamento"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_receipt_id
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment_register__l10n_pt_doc_series_id
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_payment_register_form_l10n_pt_fiscal
+msgid "Receipt Series"
+msgstr "Série de Recibos"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_journal.py:0
+msgid ""
+"Receipt series can only be pinned on sales or bank journals; %(journal)s is "
+"a %(type)s journal."
+msgstr ""
+"As séries de recibos só podem ser fixadas em diários de vendas ou bancos; "
+"%(journal)s é um diário do tipo %(type)s."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_ir_actions_report
+msgid "Report Action"
+msgstr "Ação de Relatório"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_pdf_uncertified
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_pdf_uncertified
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_pdf_uncertified
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_pdf_uncertified
+msgid ""
+"Reports for this record render an uncertified copy: a fiscal document exists"
+" but its certified PDF was never stored."
+msgstr ""
+"Os relatórios deste registo produzem uma cópia não certificada: existe um "
+"documento fiscal mas o seu PDF certificado nunca foi guardado."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.actions.act_window,name:l10n_pt_account_fiscal_provider.action_account_journals_sale
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
+msgid "Sales Journals"
+msgstr "Diários de Vendas"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.actions.act_window,help:l10n_pt_account_fiscal_provider.action_l10n_pt_fiscal_series
+msgid ""
+"Series are mirrored from the configured legal document\n"
+"                providers. Sync to fetch the series available to this\n"
+"                company."
+msgstr ""
+"As séries são espelhadas a partir dos provedores de documentos\n"
+"                legais configurados. Sincronize para obter as séries disponíveis\n"
+"                para esta empresa."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
+msgid ""
+"Series sync failed for %(count)s provider(s); check their configuration."
+msgstr ""
+"A sincronização de séries falhou para %(count)s provedor(es); verifique a "
+"sua configuração."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
+msgid "Series synchronized for the configured providers (%(count)s records)."
+msgstr ""
+"Séries sincronizadas para os provedores configurados (%(count)s registos)."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_enabled
+msgid "Set when the selected provider is configured on the company."
+msgstr "Definido quando o provedor selecionado está configurado na empresa."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_move_send
+msgid "Shared Send Invoice Wizard Functions"
+msgstr "Funções Partilhadas do Assistente de Envio de Fatura"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__reason
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__reason
+msgid "Short cancel reason for the Tax Authority (max. 50 characters)"
+msgstr ""
+"Motivo curto de anulação para a Autoridade Tributária (máx. 50 caracteres)"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_l10n_pt_fiscal_series_list
+msgid "Sync"
+msgstr "Sincronizar"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "The %(provider)s provider does not support cancelling legal documents."
+msgstr "O provedor %(provider)s não suporta a anulação de documentos legais."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+msgid "The %(provider)s provider does not support issuing legal documents."
+msgstr "O provedor %(provider)s não suporta a emissão de documentos legais."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid ""
+"The credit note %(doc)s must belong to the same company and customer as its "
+"original invoice."
+msgstr ""
+"A nota de crédito %(doc)s tem de pertencer à mesma empresa e cliente da "
+"fatura original."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid ""
+"The debit note %(doc)s must belong to the same company and customer as its "
+"original invoice."
+msgstr ""
+"A nota de débito %(doc)s tem de pertencer à mesma empresa e cliente da "
+"fatura original."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
+msgid ""
+"The legal document PDF has not been retrieved yet. Print the document to "
+"fetch it, then try again."
+msgstr ""
+"O PDF do documento legal ainda não foi obtido. Imprima o documento para o "
+"obter e tente novamente."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "The legal document PDF is unavailable. Try again later."
+msgstr ""
+"O PDF do documento legal está indisponível. Tente novamente mais tarde."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid ""
+"The legal document has not been issued. Issue it before printing or sending "
+"it."
+msgstr ""
+"O documento legal não foi emitido. Emita-o antes de o imprimir ou enviar."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "The legal document on %(doc)s is missing its identifier or number."
+msgstr "O documento legal em %(doc)s não tem o identificador ou número."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_payment.py:0
+msgid ""
+"The legal document provider %(code)s for %(doc)s is not installed. Reinstall"
+" it to cancel the document."
+msgstr ""
+"O provedor de documentos legais %(code)s para %(doc)s não está instalado. "
+"Reinstale-o para anular o documento."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "The legal document provider %(code)s is not installed."
+msgstr "O provedor de documentos legais %(code)s não está instalado."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid ""
+"The legal document provider %(code)s is not installed. Reinstall it to "
+"retrieve the PDF."
+msgstr ""
+"O provedor de documentos legais %(code)s não está instalado. Reinstale-o "
+"para obter o PDF."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
+msgid ""
+"The legal document provider on %(invoice)s does not match the provider "
+"configured on journal %(journal)s."
+msgstr ""
+"O provedor de documentos legais em %(invoice)s não corresponde ao provedor "
+"configurado no diário %(journal)s."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid ""
+"The original invoice %(invoice)s has no issued legal document; post and "
+"issue it before crediting."
+msgstr ""
+"A fatura original %(invoice)s não tem documento legal emitido; contabilize-a"
+" e emita-o antes de creditar."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid ""
+"The original invoice %(invoice)s has no issued legal document; post and "
+"issue it before debiting."
+msgstr ""
+"A fatura original %(invoice)s não tem documento legal emitido; contabilize-a"
+" e emita-o antes de debitar."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid ""
+"The original invoice %(invoice)s was not issued through the same legal "
+"document provider."
+msgstr ""
+"A fatura original %(invoice)s não foi emitida através do mesmo provedor de "
+"documentos legais."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_view_form
+msgid ""
+"The reason is sent to the fiscal provider and kept in\n"
+"                    the document's audit trail. State why the document\n"
+"                    should not exist, e.g. \"Emitida por engano\" or\n"
+"                    \"Fatura duplicada\". To fix amounts or details on a\n"
+"                    valid document, issue a credit note instead."
+msgstr ""
+"O motivo é enviado ao provedor fiscal e fica na trilha de auditoria\n"
+"                    do documento. Indique porque o documento não deve existir,\n"
+"                    por exemplo \"Emitida por engano\" ou \"Fatura duplicada\". Para corrigir\n"
+"                    valores ou detalhes num documento válido, emita uma nota de crédito."
+
+#. module: l10n_pt_account_fiscal_provider
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_payment_cancel_view_form
+msgid ""
+"The reason is sent to the fiscal provider and kept in\n"
+"                    the document's audit trail. State why the receipt\n"
+"                    should not exist, e.g. \"Emitido por engano\" or\n"
+"                    \"Pagamento duplicado\"."
+msgstr ""
+"O motivo é enviado ao provedor fiscal e fica na trilha de auditoria\n"
+"                    do documento. Indique porque o recibo não deve existir,\n"
+"                    por exemplo \"Emitido por engano\" ou \"Pagamento duplicado\"."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
+msgid ""
+"This entry is the journal entry of payments with fiscal documents. Cancel "
+"the payments explicitly so their fiscal documents are voided."
+msgstr ""
+"Este lançamento é o lançamento de diário de pagamentos com documentos "
+"fiscais. Anule os pagamentos explicitamente para que os respetivos "
+"documentos fiscais sejam anulados."
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/tests/test_provider_invoice_pdf.py:0
+msgid "provider rejected the document"
+msgstr "o provedor rejeitou o documento"
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+msgid "related_ref"
+msgstr ""
+
+#. module: l10n_pt_account_fiscal_provider
+#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/account_payment.py:0
+#: code:addons/l10n_pt_account_fiscal_provider/models/account_payment.py:0
+msgid ""
+"%(doc)s has no issued receipt. Use the Issue Receipt button before printing."
+msgstr ""
+"%(doc)s não tem recibo emitido. Use o botão Emitir Recibo antes de imprimir."
 
 #. module: l10n_pt_account_fiscal_provider
 #: model:ir.module.module,description:base.module_l10n_pt_account_fiscal_provider
@@ -209,8 +1191,10 @@ msgid ""
 "(``_get_fiscal_document_pdf(document)``, returning bytes or ``None``),\n"
 "cancellation (``_cancel_fiscal_document(document)``, which must be\n"
 "idempotent — the default refuses so providers that cannot void documents\n"
-"block local cancels), document series\n"
-"(``_supports_document_series(document)`` and\n"
+"block local cancels; ``_cancel_fiscal_document_row(fiscal_document)`` is\n"
+"the optional per-document variant behind the registry's **Cancel Legal\n"
+"Document** action, for sources that can issue several documents),\n"
+"document series (``_supports_document_series(document)`` and\n"
 "``_sync_document_series()``).\n"
 "\n"
 "``account.move`` already uses ``l10n_pt.fiscal.provider.mixin``. The\n"
@@ -281,939 +1265,118 @@ msgid ""
 msgstr ""
 
 #. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__guide_policy__automatic
+#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__invoice_policy__automatic
+#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__receipt_policy__automatic
+msgid "Automatic"
+msgstr "Automático"
+
+#. module: l10n_pt_account_fiscal_provider
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__receipt_policy
 msgid ""
-"A credit note must reverse a posted customer invoice; %(doc)s has no valid "
-"original invoice."
+"Automatic: issue at payment posting or reconciliation, blocking on failure, "
+"and poll the PDF. On Print: printing the receipt issues it best-effort. "
+"Manual: receipts are only issued through the explicit action and printing is"
+" blocked until then."
 msgstr ""
-"Uma nota de crédito deve anular uma fatura de cliente contabilizada; %(doc)s não tem uma fatura original válida."
+"Automático: emite ao validar o pagamento ou ao reconciliar, bloqueando em "
+"caso de falha, e consulta o PDF. Ao Imprimir: imprimir o recibo emite-o da "
+"melhor forma possível. Manual: os recibos só são emitidos através da ação "
+"explícita e a impressão fica bloqueada até lá."
 
 #. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__guide_policy
 msgid ""
-"A debit note must reference a posted customer invoice; %(doc)s has no valid "
-"original invoice."
+"Automatic: issue at picking validation, blocking on failure, and poll the "
+"PDF. On Print: printing the delivery slip issues the guide best-effort. "
+"Manual: guides are only issued through the explicit action and printing is "
+"blocked until then."
 msgstr ""
-"Uma nota de débito deve referenciar uma fatura de cliente contabilizada; %(doc)s não tem uma fatura original válida."
+"Automático: emite ao validar a transferência, bloqueando em caso de falha, e"
+" consulta o PDF. Ao Imprimir: imprimir a guia de remessa emite a guia da "
+"melhor forma possível. Manual: as guias só são emitidas através da ação "
+"explícita e a impressão fica bloqueada até lá."
 
 #. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.constraint,message:l10n_pt_account_fiscal_provider.constraint_l10n_pt_fiscal_provider_unique_code
-msgid "A legal document provider code must be unique."
-msgstr "O código de um provedor de documentos legais tem de ser único."
+#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_fiscal_provider_view_form
+msgid "Document Generation"
+msgstr "Emissão de Documentos"
 
 #. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.constraint,message:l10n_pt_account_fiscal_provider.constraint_l10n_pt_fiscal_series_unique_remote
-msgid "A provider series can only be mirrored once per company."
-msgstr "Uma série de provedor só pode ser espelhada uma vez por empresa."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__doc_type
-msgid ""
-"AT document type this series serves. Empty means the series serves every "
-"document type."
-msgstr ""
-"Tipo de documento AT que a série serve. Vazio significa que a série serve todos os tipos de documento."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__active
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__active
-msgid "Active"
-msgstr "Ativo"
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_payment.py:0
-#: model:ir.actions.act_window,name:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_action
-#: model:ir.actions.act_window,name:l10n_pt_account_fiscal_provider.l10n_pt_payment_cancel_action
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_view_form
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_payment_cancel_view_form
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_payment_form_l10n_pt_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form
-msgid "Cancel"
-msgstr "Cancelar"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_view_form
-msgid "Cancel Entries"
-msgstr "Anular Lançamentos"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_l10n_pt_move_cancel
-msgid "Cancel Journal Entry"
-msgstr "Anular Lançamento de Diário"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_l10n_pt_payment_cancel
-msgid "Cancel Payment"
-msgstr "Anular Pagamento"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_payment_cancel_view_form
-msgid "Cancel Payments"
-msgstr "Anular Pagamentos"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form
-msgid "Cancellation"
-msgstr "Anulação"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_cancelled_date
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_cancelled_date
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_cancelled_date
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_cancelled_date
-msgid "Cancellation Date"
-msgstr "Data de Anulação"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_cancel_reason
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_cancel_reason
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_cancel_reason
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_cancel_reason
-msgid "Cancellation Reason"
-msgstr "Motivo de Anulação"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_cancelled_by
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_cancelled_by
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_cancelled_by
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_cancelled_by
-msgid "Cancelled By"
-msgstr "Anulado por"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__code
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__code
-msgid "Code"
-msgstr "Código"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__company_id
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_l10n_pt_fiscal_series_search
-msgid "Company"
-msgstr "Empresa"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__create_uid
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__create_uid
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__create_uid
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__create_uid
-msgid "Created by"
-msgstr "Criado por"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__create_date
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__create_date
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__create_date
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__create_date
-msgid "Created on"
-msgstr "Criado em"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_credit_note_id
-msgid "Credit Note Series"
-msgstr "Série de Notas de Crédito"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_debit_note_id
-msgid "Debit Note Series"
-msgstr "Série de Notas de Débito"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_credit_note_id
-msgid ""
-"Default series for credit notes. Empty resolves the provider's own default "
-"at issuance time."
-msgstr ""
-"Série predefinida para notas de crédito. Vazio resolve a predefinição do próprio provedor no momento da emissão."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_debit_note_id
-msgid ""
-"Default series for debit notes. Empty resolves the provider's own default at"
-" issuance time."
-msgstr ""
-"Série predefinida para notas de débito. Vazio resolve a predefinição do próprio provedor no momento da emissão."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_invoice_id
-msgid ""
-"Default series for invoices; FR (invoice-receipt) series are accepted as the"
-" invoice alternative. Empty resolves the provider's own default at issuance "
-"time."
-msgstr ""
-"Série predefinida para faturas; séries FR (fatura-recibo) são aceites como alternativa para faturas. Vazio resolve a predefinição do próprio provedor no momento da emissão."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_receipt_id
-msgid ""
-"Default series for payment receipts. Empty resolves the provider's own "
-"default at issuance time."
-msgstr ""
-"Série predefinida para recibos de pagamento. Vazio resolve a predefinição do próprio provedor no momento da emissão."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_view_form
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_payment_cancel_view_form
-msgid "Discard"
-msgstr "Descartar"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__display_name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__display_name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move_line__display_name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move_send__display_name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_partial_reconcile__display_name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__display_name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment_register__display_name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_ir_actions_report__display_name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__display_name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__display_name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__display_name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__display_name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__display_name
-msgid "Display Name"
-msgstr "Nome"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__doc_type
-msgid "Doc Type"
-msgstr "Tipo de Doc."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form
-msgid "Document"
-msgstr "Documento"
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid "Document %(doc)s is missing the legal document type!"
-msgstr "O documento %(doc)s não tem o tipo de documento legal!"
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
-msgid ""
-"Document %(doc)s requires a Document Series to be issued through "
-"%(provider)s; select one before confirming."
-msgstr ""
-"O documento %(doc)s requer uma Série de Documento para ser emitido através de %(provider)s; selecione uma antes de confirmar."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_series_id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_series_id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_series_id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_series_id
-msgid "Document Series"
-msgstr "Série de Documento"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_type
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_type
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_type
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_type
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_l10n_pt_fiscal_series_search
-msgid "Document Type"
-msgstr "Tipo de Documento"
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
-msgid "Document series"
-msgstr "Séries de documento"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
-msgid "Document series are mirrored from the providers:"
-msgstr "As séries de documento são espelhadas a partir dos provedores:"
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_payment_form_l10n_pt_fiscal_document
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form_l10n_pt_fiscal_document
-msgid "Fiscal Documents"
-msgstr "Documentos Fiscais"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_series_id
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_series_id
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_series_id
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_series_id
-msgid ""
-"Fiscal series the document is issued on. Empty uses the provider default "
-"resolution."
-msgstr ""
-"Série fiscal em que o documento é emitido. Vazio usa a resolução predefinida do provedor."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_payment_register__l10n_pt_doc_series_id
-msgid ""
-"Fiscal series the payment receipt is issued on. Empty uses the provider "
-"default resolution."
-msgstr ""
-"Série fiscal em que o recibo de pagamento é emitido. Vazio usa a resolução predefinida do provedor."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move_line__id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move_send__id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_partial_reconcile__id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment_register__id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_ir_actions_report__id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__id
-msgid "ID"
-msgstr "ID"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_l10n_pt_fiscal_series_search
-msgid "Inactive"
-msgstr "Inativo"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_invoice_id
-msgid "Invoice Series"
-msgstr "Série de Faturas"
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_journal.py:0
-msgid ""
-"Invoice, credit note and debit note series can only be pinned on sales "
-"journals; %(journal)s is a %(type)s journal."
-msgstr ""
-"As séries de faturas, notas de crédito e notas de débito só podem ser fixadas em diários de vendas; %(journal)s é um diário do tipo %(type)s."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_l10n_pt_fiscal_series_list
-msgid "Issuable"
-msgstr "Emitível"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
-msgid ""
-"Issue legally certified documents through a connected invoicing service."
-msgstr ""
-"Emitir documentos certificados legalmente através de um serviço de faturação ligado."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_journal
-msgid "Journal"
-msgstr "Diário"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__move_ids
-msgid "Journal Entries"
-msgstr "Lançamentos de Diário"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_move
-msgid "Journal Entry"
-msgstr "Lançamento de Diário"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_move_line
-msgid "Journal Item"
-msgstr "Item de Diário"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_enabled
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_enabled
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_enabled
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_enabled
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_enabled
-msgid "L10N Pt Doc Enabled"
-msgstr ""
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment_register__l10n_pt_doc_provider_id
-msgid "L10N Pt Doc Provider"
-msgstr ""
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_series_enabled
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_series_enabled
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_series_enabled
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment_register__l10n_pt_doc_series_enabled
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_series_enabled
-msgid "L10N Pt Doc Series Enabled"
-msgstr ""
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_series_sibling_type
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_series_sibling_type
-msgid "L10N Pt Doc Series Sibling Type"
-msgstr ""
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_series_type
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_series_type
-msgid "L10N Pt Doc Series Type"
-msgstr ""
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_fiscal_document_count
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_fiscal_document_count
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_fiscal_document_count
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_fiscal_document_count
-msgid "L10N Pt Fiscal Document Count"
-msgstr ""
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_pdf_uncertified
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_pdf_uncertified
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_pdf_uncertified
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_pdf_uncertified
-msgid "L10N Pt Pdf Uncertified"
-msgstr ""
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__write_uid
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__write_uid
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__write_uid
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__write_uid
-msgid "Last Updated by"
-msgstr "Última Atualização por"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__write_date
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__write_date
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__write_date
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__write_date
-msgid "Last Updated on"
-msgstr "Última Atualização em"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_id
-msgid "Legal Document ID"
-msgstr "ID do Documento Legal"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move_line__l10n_pt_doc_line_id
-msgid "Legal Document Line ID"
-msgstr "ID da Linha do Documento Legal"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_l10n_pt_fiscal_provider_mixin
-msgid "Legal Document Mixin"
-msgstr "Mixin de Documento Legal"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_number
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_number
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_number
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_number
-msgid "Legal Document Number"
-msgstr "Número do Documento Legal"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_l10n_pt_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_doc_provider_id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_provider_id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_doc_provider_id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_doc_provider_id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_doc_provider_id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__provider_id
-msgid "Legal Document Provider"
-msgstr "Provedor de Documentos Legais"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
-msgid "Legal Document Providers"
+#: model:ir.actions.act_window,name:l10n_pt_account_fiscal_provider.l10n_pt_fiscal_provider_action
+#: model:ir.ui.menu,name:l10n_pt_account_fiscal_provider.l10n_pt_fiscal_provider_menu
+msgid "Fiscal Providers"
 msgstr "Provedores de Documentos Legais"
 
 #. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_l10n_pt_fiscal_series
-msgid "Legal Document Series"
-msgstr "Série de Documentos Legais"
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__guide_policy
+msgid "Guides"
+msgstr "Guias"
 
 #. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid "Legal document PDF pending"
-msgstr "PDF do documento legal pendente"
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_journal.py:0
-msgid "Legal document providers can only be set on Portuguese journals."
-msgstr ""
-"Os provedores de documentos legais só podem ser definidos em diários portugueses."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_provider_id
-msgid "Legal document service used for documents on this journal."
-msgstr "Serviço de documentos legais usado para documentos neste diário."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_move_line__l10n_pt_doc_line_id
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__invoice_policy
 msgid ""
-"Line identifier on the provider's legal document, stored at issuance. "
-"Providers use it for line-level references such as credit note "
-"rectification."
+"Invoice issuance is always automatic at posting and blocking. This chooses "
+"when the certified PDF is fetched: Automatic polls the provider right after "
+"issuance; Manual fetches on print demand or through the explicit retry, "
+"keeping posting fast."
 msgstr ""
-"Identificador da linha no documento legal do provedor, guardado na emissão. Os provedores usam-no para referências a nível de linha, como a retificação em notas de crédito."
+"A emissão de faturas é sempre automática ao validar e bloqueante. Escolhe "
+"quando o PDF certificado é obtido: Automático consulta o provedor logo após "
+"a emissão; Manual obtém ao imprimir ou através da ação explícita, mantendo a"
+" validação rápida."
 
 #. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__metadata
-msgid "Metadata"
-msgstr "Metadados"
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
-msgid "Moves with a fiscal document cannot be deleted."
-msgstr "Os lançamentos com documento fiscal não podem ser eliminados."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
-msgid "Moves with a fiscal document cannot be reset to draft."
-msgstr "Os lançamentos com documento fiscal não podem voltar a rascunho."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.report_invoice_document
-msgid ""
-"NON-CERTIFIED DOCUMENT — the certified fiscal PDF is\n"
-"                unavailable"
-msgstr ""
-"DOCUMENTO NÃO CERTIFICADO — o PDF fiscal certificado\n"
-"                está indisponível"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__name
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__name
-msgid "Name"
-msgstr "Nome"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.actions.act_window,help:l10n_pt_account_fiscal_provider.action_l10n_pt_fiscal_series
-msgid "No document series synced yet."
-msgstr "Ainda não existem séries de documento sincronizadas."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
-msgid "No legal document provider is configured on this company."
-msgstr "Não existe provedor de documentos legais configurado nesta empresa."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
-msgid "Only draft journal entries can be cancelled."
-msgstr "Só é possível anular lançamentos de diário em rascunho."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
-msgid "Only internal users can synchronize document series."
-msgstr "Só utilizadores internos podem sincronizar séries de documento."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid "Open"
-msgstr "Abrir"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_partial_reconcile
-msgid "Partial Reconcile"
-msgstr "Reconciliação Parcial"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_payment_register
-msgid "Pay"
-msgstr "Pagar"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_payment
-msgid "Payment"
-msgstr "Pagamento"
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_partial_reconcile.py:0
-msgid ""
-"Payment %(payment)s settles issued fiscal documents and requires a Receipt "
-"Series to be issued through %(provider)s; select one and retry."
-msgstr ""
-"O pagamento %(payment)s liquida documentos fiscais emitidos e requer uma Série de Recibo para ser emitido através de %(provider)s; selecione uma e tente novamente."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__payment_ids
-msgid "Payments"
-msgstr "Pagamentos"
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_payment.py:0
-msgid "Payments with a fiscal document cannot be deleted."
-msgstr "Os pagamentos com documento fiscal não podem ser eliminados."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.module.module,shortdesc:base.module_l10n_pt_account_fiscal_provider
-msgid "Portugal - Account Fiscal Provider"
-msgstr "Portugal - Provedor Fiscal de Contabilidade"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
-msgid "Portugal Certified Invoicing"
-msgstr "Faturação Certificada em Portugal"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.actions.act_window,name:l10n_pt_account_fiscal_provider.action_l10n_pt_fiscal_series
-#: model:ir.ui.menu,name:l10n_pt_account_fiscal_provider.menu_l10n_pt_fiscal_series
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
-msgid "Portugal Document Series"
-msgstr "Séries de Documentos de Portugal"
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__invoice_policy
+msgid "Invoices PDF"
+msgstr "PDF das Faturas"
 
 #. module: l10n_pt_account_fiscal_provider
 #: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_payment_form_l10n_pt_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form
-msgid "Portugal Fiscal Document"
-msgstr "Documento Fiscal de Portugal"
+msgid "Issue Receipt"
+msgstr "Emitir Recibo"
 
 #. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_journal_form
-msgid "Portugal Fiscal Documents"
-msgstr "Documentos Fiscais de Portugal"
+#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__guide_policy__manual
+#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__invoice_policy__manual
+#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__quotation_policy__manual
+#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__receipt_policy__manual
+msgid "Manual"
+msgstr "Manual"
 
 #. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_payment_form_l10n_pt_fiscal
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_move_form
-msgid "Print"
-msgstr "Imprimir"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__provider_code
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_l10n_pt_fiscal_series_search
-msgid "Provider"
-msgstr "Provedor"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__remote_code
-msgid "Provider Series Code"
-msgstr "Código da Série no Provedor"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__code
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__provider_code
+#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__quotation_policy
 msgid ""
-"Provider adapter code; each adapter module adds its own value through "
-"``selection_add``."
+"Manual: printing or sending requires a current explicitly issued document. "
+"On Print: printing or sending issues the document best-effort and fetches "
+"the PDF in the same go."
 msgstr ""
-"Código do adaptador do provedor; cada módulo adaptador adiciona o seu próprio valor através de ``selection_add``."
+"Manual: imprimir ou enviar exige um documento atual emitido explicitamente. "
+"Ao Imprimir: imprimir ou enviar emite o documento da melhor forma possível e"
+" obtém o PDF no mesmo passo."
 
 #. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
-msgid ""
-"Provider addons add their credentials and options in\n"
-"                            this section. Select the provider on each sales\n"
-"                            journal:"
-msgstr ""
-"Os módulos de provedor adicionam as suas credenciais e opções\n"
-"                            nesta secção. Selecione o provedor em cada diário de\n"
-"                            vendas:"
+#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__guide_policy__on_print
+#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__quotation_policy__on_print
+#: model:ir.model.fields.selection,name:l10n_pt_account_fiscal_provider.selection__l10n_pt_fiscal_provider__receipt_policy__on_print
+msgid "On Print"
+msgstr "Ao Imprimir"
 
 #. module: l10n_pt_account_fiscal_provider
-#: model:ir.module.module,summary:base.module_l10n_pt_account_fiscal_provider
-msgid "Provider-agnostic framework for Portuguese certified documents"
-msgstr ""
-"Estrutura independente do provedor para documentos certificados portugueses"
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__quotation_policy
+msgid "Quotations"
+msgstr "Orçamentos"
 
 #. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__remote_code
-msgid "Provider-native series identifier sent at issuance."
-msgstr "Identificador da série no provedor, enviado na emissão."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_series__metadata
-msgid ""
-"Provider-specific series attributes kept for display and debugging (year, AT"
-" state, recovery flag, ...)."
-msgstr ""
-"Atributos da série específicos do provedor, mantidos para visualização e depuração (ano, estado AT, marca de recuperação, ...)."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__reason
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__reason
-msgid "Reason"
-msgstr "Motivo"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_view_form
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_payment_cancel_view_form
-msgid "Reason for cancelling"
-msgstr "Motivo do cancelamento"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_series_receipt_id
-#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_account_payment_register__l10n_pt_doc_series_id
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_account_payment_register_form_l10n_pt_fiscal
-msgid "Receipt Series"
-msgstr "Série de Recibos"
+#: model:ir.model.fields,field_description:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider__receipt_policy
+msgid "Receipts"
+msgstr "Recibos"
 
 #. module: l10n_pt_account_fiscal_provider
 #. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_journal.py:0
-msgid ""
-"Receipt series can only be pinned on sales or bank journals; %(journal)s is "
-"a %(type)s journal."
-msgstr ""
-"As séries de recibos só podem ser fixadas em diários de vendas ou bancos; %(journal)s é um diário do tipo %(type)s."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_ir_actions_report
-msgid "Report Action"
-msgstr "Ação de Relatório"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_bank_statement_line__l10n_pt_pdf_uncertified
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_move__l10n_pt_pdf_uncertified
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_payment__l10n_pt_pdf_uncertified
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_fiscal_provider_mixin__l10n_pt_pdf_uncertified
-msgid ""
-"Reports for this record render an uncertified copy: a fiscal document exists"
-" but its certified PDF was never stored."
-msgstr ""
-"Os relatórios deste registo produzem uma cópia não certificada: existe um documento fiscal mas o seu PDF certificado nunca foi guardado."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.actions.act_window,name:l10n_pt_account_fiscal_provider.action_account_journals_sale
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.res_config_settings_view_form
-msgid "Sales Journals"
-msgstr "Diários de Vendas"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.actions.act_window,help:l10n_pt_account_fiscal_provider.action_l10n_pt_fiscal_series
-msgid ""
-"Series are mirrored from the configured legal document\n"
-"                providers. Sync to fetch the series available to this\n"
-"                company."
-msgstr ""
-"As séries são espelhadas a partir dos provedores de documentos\n"
-"                legais configurados. Sincronize para obter as séries disponíveis\n"
-"                para esta empresa."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
-msgid ""
-"Series sync failed for %(count)s provider(s); check their configuration."
-msgstr ""
-"A sincronização de séries falhou para %(count)s provedor(es); verifique a sua configuração."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_series.py:0
-msgid "Series synchronized for the configured providers (%(count)s records)."
-msgstr ""
-"Séries sincronizadas para os provedores configurados (%(count)s registos)."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_account_journal__l10n_pt_doc_enabled
-msgid "Set when the selected provider is configured on the company."
-msgstr "Definido quando o provedor selecionado está configurado na empresa."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model,name:l10n_pt_account_fiscal_provider.model_account_move_send
-msgid "Shared Send Invoice Wizard Functions"
-msgstr "Funções Partilhadas do Assistente de Envio de Fatura"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_move_cancel__reason
-#: model:ir.model.fields,help:l10n_pt_account_fiscal_provider.field_l10n_pt_payment_cancel__reason
-msgid "Short cancel reason for the Tax Authority (max. 50 characters)"
-msgstr ""
-"Motivo curto de anulação para a Autoridade Tributária (máx. 50 caracteres)"
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.view_l10n_pt_fiscal_series_list
-msgid "Sync"
-msgstr "Sincronizar"
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
+#: code:addons/l10n-portugal/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
 #: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
-msgid "The %(provider)s provider does not support cancelling legal documents."
-msgstr ""
-"O provedor %(provider)s não suporta a anulação de documentos legais."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
-msgid "The %(provider)s provider does not support issuing legal documents."
-msgstr "O provedor %(provider)s não suporta a emissão de documentos legais."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
 msgid ""
-"The credit note %(doc)s must belong to the same company and customer as its "
-"original invoice."
-msgstr ""
-"A nota de crédito %(doc)s tem de pertencer à mesma empresa e cliente da fatura original."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid ""
-"The debit note %(doc)s must belong to the same company and customer as its "
-"original invoice."
-msgstr ""
-"A nota de débito %(doc)s tem de pertencer à mesma empresa e cliente da fatura original."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
-msgid ""
-"The legal document PDF has not been retrieved yet. Print the document to "
-"fetch it, then try again."
-msgstr ""
-"O PDF do documento legal ainda não foi obtido. Imprima o documento para o obter e tente novamente."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid "The legal document PDF is unavailable. Try again later."
-msgstr ""
-"O PDF do documento legal está indisponível. Tente novamente mais tarde."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid ""
-"The legal document has not been issued. Issue it before printing or sending "
-"it."
-msgstr ""
-"O documento legal não foi emitido. Emita-o antes de o imprimir ou enviar."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid "The legal document on %(doc)s is missing its identifier or number."
-msgstr "O documento legal em %(doc)s não tem o identificador ou número."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_payment.py:0
-msgid ""
-"The legal document provider %(code)s for %(doc)s is not installed. Reinstall"
-" it to cancel the document."
-msgstr ""
-"O provedor de documentos legais %(code)s para %(doc)s não está instalado. Reinstale-o para anular o documento."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider.py:0
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid "The legal document provider %(code)s is not installed."
-msgstr "O provedor de documentos legais %(code)s não está instalado."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid ""
-"The legal document provider %(code)s is not installed. Reinstall it to "
-"retrieve the PDF."
-msgstr ""
-"O provedor de documentos legais %(code)s não está instalado. Reinstale-o para obter o PDF."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
-msgid ""
-"The legal document provider on %(invoice)s does not match the provider "
-"configured on journal %(journal)s."
-msgstr ""
-"O provedor de documentos legais em %(invoice)s não corresponde ao provedor configurado no diário %(journal)s."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid ""
-"The original invoice %(invoice)s has no issued legal document; post and "
-"issue it before crediting."
-msgstr ""
-"A fatura original %(invoice)s não tem documento legal emitido; contabilize-a e emita-o antes de creditar."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid ""
-"The original invoice %(invoice)s has no issued legal document; post and "
-"issue it before debiting."
-msgstr ""
-"A fatura original %(invoice)s não tem documento legal emitido; contabilize-a e emita-o antes de debitar."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid ""
-"The original invoice %(invoice)s was not issued through the same legal "
-"document provider."
-msgstr ""
-"A fatura original %(invoice)s não foi emitida através do mesmo provedor de documentos legais."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_move_cancel_view_form
-msgid ""
-"The reason is sent to the fiscal provider and kept in\n"
-"                    the document's audit trail. State why the document\n"
-"                    should not exist, e.g. \"Emitida por engano\" or\n"
-"                    \"Fatura duplicada\". To fix amounts or details on a\n"
-"                    valid document, issue a credit note instead."
-msgstr ""
-"O motivo é enviado ao provedor fiscal e fica na trilha de auditoria\n"
-"                    do documento. Indique porque o documento não deve existir,\n"
-"                    por exemplo \"Emitida por engano\" ou \"Fatura duplicada\". Para corrigir\n"
-"                    valores ou detalhes num documento válido, emita uma nota de crédito."
-
-#. module: l10n_pt_account_fiscal_provider
-#: model_terms:ir.ui.view,arch_db:l10n_pt_account_fiscal_provider.l10n_pt_payment_cancel_view_form
-msgid ""
-"The reason is sent to the fiscal provider and kept in\n"
-"                    the document's audit trail. State why the receipt\n"
-"                    should not exist, e.g. \"Emitido por engano\" or\n"
-"                    \"Pagamento duplicado\"."
-msgstr ""
-"O motivo é enviado ao provedor fiscal e fica na trilha de auditoria\n"
-"                    do documento. Indique porque o recibo não deve existir,\n"
-"                    por exemplo \"Emitido por engano\" ou \"Pagamento duplicado\"."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/account_move.py:0
-msgid ""
-"This entry is the journal entry of payments with fiscal documents. Cancel "
-"the payments explicitly so their fiscal documents are voided."
-msgstr ""
-"Este lançamento é o lançamento de diário de pagamentos com documentos fiscais. Anule os pagamentos explicitamente para que os respetivos documentos fiscais sejam anulados."
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/tests/test_provider_invoice_pdf.py:0
-msgid "provider rejected the document"
-msgstr "o provedor rejeitou o documento"
-
-#. module: l10n_pt_account_fiscal_provider
-#. odoo-python
-#: code:addons/l10n_pt_account_fiscal_provider/models/l10n_pt_fiscal_provider_mixin.py:0
-msgid "related_ref"
+"The %(provider)s provider does not support cancelling individual legal "
+"documents."
 msgstr ""

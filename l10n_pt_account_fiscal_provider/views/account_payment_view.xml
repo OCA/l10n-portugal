@@ -19,14 +19,28 @@
                 />
                 <!-- Receipts print the provider PDF (merged when the
                      payment carries several); valid or annulled. -->
+                <!-- Explicit issuance for manual/on-print receipt
+                     policies; hidden once a receipt exists. -->
+                <button
+                    name="action_l10n_pt_issue_receipt"
+                    type="object"
+                    string="Issue Receipt"
+                    class="btn-primary"
+                    groups="account.group_account_invoice"
+                    invisible="not l10n_pt_doc_enabled or l10n_pt_doc_id or state not in ('paid', 'reconciled')"
+                />
+                <!-- Visible whenever the payment can carry a receipt:
+                     manual mode's blocking error points at Issue
+                     Receipt, On Print mode issues from here. -->
                 <button
                     name="action_l10n_pt_print_pdf"
                     type="object"
                     string="Print"
                     groups="account.group_account_invoice"
-                    invisible="not l10n_pt_doc_id"
+                    invisible="not l10n_pt_doc_id and not l10n_pt_doc_enabled"
                 />
                 <field name="l10n_pt_doc_id" invisible="1" />
+                <field name="l10n_pt_doc_enabled" invisible="1" />
             </xpath>
             <!-- A payment with an issued fiscal document cannot reset
                  to draft: cancelling is the only fiscally valid way

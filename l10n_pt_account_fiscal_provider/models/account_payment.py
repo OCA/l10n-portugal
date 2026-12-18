@@ -77,12 +77,64 @@ class AccountPayment(models.Model):
             lambda p: p.l10n_pt_doc_enabled and not p.l10n_pt_doc_id
         ):
             provider = payment._l10n_pt_provider()
-            if provider is not None and not provider._auto_create_payment_receipts(
-                payment._l10n_pt_fiscal_journal()
+            if provider is not None and (
+                not provider._auto_create_payment_receipts(
+                    payment._l10n_pt_fiscal_journal()
+                )
+                or provider.receipt_policy != "automatic"
             ):
                 continue
             payment.l10n_pt_create_document()
+            payment._l10n_pt_poll_document_pdf()
         return res
+
+    def action_l10n_pt_issue_receipt(self):
+        """Explicitly issue the payment's receipt fiscal document.
+
+        The manual counterpart of the automatic issuance at posting and
+        reconciliation — always available when the payment is enabled
+        for fiscal documents and carries none yet, whatever the
+        provider's receipt policy. Explicit issuance is a deliberate
+        action, so the certified PDF is polled right away.
+        """
+        for payment in self:
+            if payment.l10n_pt_doc_id or not payment.l10n_pt_doc_enabled:
+                continue
+            payment.l10n_pt_create_document()
+            payment._l10n_pt_poll_document_pdf()
+        return True
+
+    def _l10n_pt_check_printable_receipt(self):
+        """Enforce the provider's receipt policy before printing.
+
+        Manual mode blocks printing until a receipt is issued; On Print
+        mode issues best-effort — a failed issuance never blocks the
+        printout. Payments already carrying a receipt print unchanged.
+        """
+        for payment in self.filtered(
+            lambda p: p.l10n_pt_doc_enabled and not p.l10n_pt_doc_id
+        ):
+            provider = payment._l10n_pt_provider()
+            policy = provider.receipt_policy if provider is not None else "automatic"
+            if policy == "manual":
+                raise UserError(
+                    self.env._(
+                        "%(doc)s has no issued receipt. Use the Issue Receipt"
+                        " button before printing.",
+                        doc=payment.display_name,
+                    )
+                )
+            if policy == "on_print":
+                try:
+                    with self.env.cr.savepoint():
+                        payment.l10n_pt_create_document()
+                        payment._l10n_pt_poll_document_pdf()
+                except Exception as error:  # noqa: BLE001 - best-effort issuance
+                    _logger.info(
+                        "Print-time receipt issuance failed for %s: %s",
+                        payment.display_name,
+                        error,
+                    )
 
     def write(self, vals):
         # Leaving the paid lifecycle voids the issued document first:
@@ -120,6 +172,7 @@ class AccountPayment(models.Model):
         # Issued receipts print the stored provider PDF; fetch it on
         # demand like invoice Print does, falling back to the marked
         # uncertified render when the provider cannot serve it.
+        self._l10n_pt_check_printable_receipt()
         for payment in self.filtered("l10n_pt_doc_id"):
             try:
                 payment._l10n_pt_ensure_document_pdf()
@@ -148,6 +201,7 @@ class AccountPayment(models.Model):
         """Download the receipt PDF: every valid receipt fiscal document
         of the payment, merged into a single PDF when there are several."""
         self.ensure_one()
+        self._l10n_pt_check_printable_receipt()
         attachment = self._l10n_pt_ensure_receipts_pdf()
         return {
             "type": "ir.actions.act_url",

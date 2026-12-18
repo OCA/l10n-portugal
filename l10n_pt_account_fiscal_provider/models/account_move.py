@@ -618,15 +618,8 @@ class AccountMove(models.Model):
     def _l10n_pt_sync_document_pdf(self):
         self.ensure_one()
         provider = self._l10n_pt_provider()
-        if provider is not None and not provider._fetch_pdf_on_post_invoice(self):
+        if provider is not None and provider.invoice_policy == "manual":
+            # Manual PDF policy: never fetch at posting; the certified
+            # copy is retrieved on print demand or explicit retry.
             return
-        try:
-            with self.env.cr.savepoint():
-                self._l10n_pt_ensure_document_pdf()
-        except Exception as error:  # noqa: BLE001 - best-effort sync
-            # Issuance succeeded; Print or Send can retry PDF retrieval. This
-            # sync is best-effort, so any provider failure — not only
-            # UserError — must not roll back the posting.
-            _logger.info(
-                "Provider PDF unavailable for %s: %s", self.display_name, error
-            )
+        self._l10n_pt_poll_document_pdf()

@@ -27,6 +27,9 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
         # pin it so the translated uncertified marker stays assertable
         # on databases whose partner lang default is not English.
         self.partner_a.lang = "en_US"
+        # The PDF retry budget is real in production but must not slow
+        # tests down.
+        self.env = self.env(context=dict(self.env.context, l10n_pt_pdf_retry_delay=0))
 
     def test_direct_print_returns_provider_pdf(self):
         """Print on an issued provider invoice returns the provider PDF."""
@@ -73,6 +76,7 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
     def test_send_blocked_when_provider_pdf_unavailable(self):
         """Send & Print reports a retryable error instead of any PDF."""
         with self._issued_invoice(pdf=None) as (invoice, stub):
+            confirm_calls = stub._get_fiscal_document_pdf.call_count
             message_count = len(invoice.message_ids)
             attachments = self.env["account.move.send"]._generate_and_send_invoices(
                 invoice, allow_fallback_pdf=True
@@ -83,13 +87,14 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
             self.assertFalse(invoice.invoice_pdf_report_file)
             self.assertFalse(invoice.message_main_attachment_id)
             self.assertGreater(len(invoice.message_ids), message_count)
-            # Only the Confirm-time sync called the provider; Send did not.
-            stub._get_fiscal_document_pdf.assert_called_once()
+            # Send added no fetch attempts beyond the Confirm-time sync.
+            self.assertEqual(stub._get_fiscal_document_pdf.call_count, confirm_calls)
 
     def test_send_reports_error_when_provider_pdf_unavailable(self):
         """Without a stored PDF, Send reports a retryable error and sends
         nothing — provider moves never fall back to a local render."""
         with self._issued_invoice(pdf=None) as (invoice, stub):
+            confirm_calls = stub._get_fiscal_document_pdf.call_count
             invoice.partner_id.email = "customer@example.com"
             attachments = self.env["account.move.send"]._generate_and_send_invoices(
                 invoice, allow_fallback_pdf=True, sending_methods=["email"]
@@ -108,8 +113,8 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
                     [("recipient_ids", "in", invoice.partner_id.ids)]
                 )
             )
-            # Only the Confirm-time sync called the provider.
-            stub._get_fiscal_document_pdf.assert_called_once()
+            # Send added no fetch attempts beyond the Confirm-time sync.
+            self.assertEqual(stub._get_fiscal_document_pdf.call_count, confirm_calls)
             # Print degrades to a marked uncertified copy.
             invoice.invalidate_recordset()
             self.assertTrue(invoice.l10n_pt_pdf_uncertified)
@@ -495,6 +500,7 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
     def test_legal_documents_error_when_provider_pdf_unavailable(self):
         """Download paths surface the retryable error instead of a stale PDF."""
         with self._issued_invoice(pdf=None) as (invoice, stub):
+            confirm_calls = stub._get_fiscal_document_pdf.call_count
             for call in (
                 lambda: invoice._get_invoice_legal_documents_all(allow_fallback=True),
                 lambda: invoice._get_invoice_legal_documents(
@@ -504,8 +510,9 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
                 with self.assertRaises(UserError) as error:
                     call()
                 self.assertIn("has not been retrieved", str(error.exception))
-        # Only the Confirm-time sync called the provider.
-        stub._get_fiscal_document_pdf.assert_called_once()
+        # The download attempts added no fetch calls beyond the
+        # Confirm-time sync.
+        self.assertEqual(stub._get_fiscal_document_pdf.call_count, confirm_calls)
 
     def test_payment_repost_issues_new_document_after_draft_reset(self):
         """Resetting a paid payment to draft voids its document and
@@ -553,6 +560,80 @@ class TestProviderInvoicePdf(AccountTestInvoicingCommon):
             payment.invalidate_recordset()
             self.assertEqual(payment.l10n_pt_doc_id, "remote-2")
         self.assertEqual(len(calls), 2)
+
+    def _receipt_payment(self, journal, record):
+        """Create and post an inbound payment on the fiscal journal."""
+        journal.company_id.account_fiscal_country_id = self.env.ref("base.pt")
+        journal.l10n_pt_doc_provider_id = record
+        payment = self.env["account.payment"].create(
+            {
+                "payment_type": "inbound",
+                "partner_type": "customer",
+                "amount": 10,
+                "journal_id": journal.id,
+                "partner_id": self.partner_a.id,
+            }
+        )
+        payment.action_post()
+        payment.invalidate_recordset()
+        return payment
+
+    def test_manual_receipt_policy_requires_issue_before_print(self):
+        """Manual receipt policy: posting does not issue, printing is
+        blocked until the Issue Receipt button is used."""
+        journal = self.env["account.journal"].search(
+            [("type", "=", "bank"), ("company_id", "=", self.env.company.id)],
+            limit=1,
+        )
+        if not journal:
+            self.skipTest("No bank journal available")
+        stub = self._provider_stub(self._make_pdf())
+
+        def _create_fiscal_document(payment):
+            payment.write({"l10n_pt_doc_id": "remote-rg", "l10n_pt_doc_number": "RG 1"})
+
+        stub._create_fiscal_document.side_effect = _create_fiscal_document
+        with self._provider_patch(stub) as record:
+            record.receipt_policy = "manual"
+            payment = self._receipt_payment(journal, record)
+            self.assertFalse(payment.l10n_pt_doc_id)
+            stub._create_fiscal_document.assert_not_called()
+
+            with self.assertRaisesRegex(UserError, "Issue Receipt"):
+                payment.action_l10n_pt_print_pdf()
+
+            payment.action_l10n_pt_issue_receipt()
+            payment.invalidate_recordset()
+            self.assertTrue(payment.l10n_pt_doc_id)
+
+            action = payment.action_l10n_pt_print_pdf()
+            self.assertEqual(action["type"], "ir.actions.act_url")
+
+    def test_on_print_receipt_policy_issues_at_print_time(self):
+        """On Print receipt policy: posting does not issue; printing
+        issues the receipt best-effort in the same go."""
+        journal = self.env["account.journal"].search(
+            [("type", "=", "bank"), ("company_id", "=", self.env.company.id)],
+            limit=1,
+        )
+        if not journal:
+            self.skipTest("No bank journal available")
+        stub = self._provider_stub(self._make_pdf())
+
+        def _create_fiscal_document(payment):
+            payment.write(
+                {"l10n_pt_doc_id": "remote-rg2", "l10n_pt_doc_number": "RG 2"}
+            )
+
+        stub._create_fiscal_document.side_effect = _create_fiscal_document
+        with self._provider_patch(stub) as record:
+            record.receipt_policy = "on_print"
+            payment = self._receipt_payment(journal, record)
+            self.assertFalse(payment.l10n_pt_doc_id)
+
+            payment.action_l10n_pt_print_pdf()
+            payment.invalidate_recordset()
+            self.assertTrue(payment.l10n_pt_doc_id)
 
     def _make_pdf(self):
         """Return the bytes of a valid one-page blank PDF."""

@@ -20,6 +20,7 @@
         "views/account_move_view.xml",
         "views/account_payment_view.xml",
         "views/l10n_pt_fiscal_document_views.xml",
+        "views/l10n_pt_fiscal_provider_views.xml",
         "views/report_invoice.xml",
         "wizard/account_payment_register_view.xml",
         "wizard/l10n_pt_move_cancel_views.xml",
