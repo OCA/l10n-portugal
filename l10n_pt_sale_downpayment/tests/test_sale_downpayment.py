@@ -16,9 +16,16 @@ class TestSaleDownpayment(common.TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # Downpayment accounting is provider-independent. Databases with a
+        # fiscal provider configured must not send these test invoices to
+        # the external provider.
+        if "l10n_pt_doc_provider_id" in cls.env["account.journal"]._fields:
+            cls.env["account.journal"].search(
+                [("type", "=", "sale"), ("company_id", "=", cls.env.company.id)]
+            ).l10n_pt_doc_provider_id = False
         cls.partner = cls.env["res.partner"].create({"name": "Customer"})
         cls.product = cls.env["product.product"].create(
-            {"name": "Product", "list_price": 100.0}
+            {"name": "Product", "list_price": 100.0, "invoice_policy": "order"}
         )
 
     def _create_order_with_downpayment(self):
@@ -119,22 +126,71 @@ class TestSaleDownpayment(common.TransactionCase):
         self.assertEqual(credit_note.state, "posted")
         self.assertEqual(invoice.state, "draft")
 
-    def test_credit_note_reconciles_unpaid_downpayment_invoice(self):
+    def test_credit_note_reconciles_final_invoice_not_unpaid_advance(self):
+        """An unpaid advance stays open; its credit note pays the final invoice."""
         order, downpayment_invoice = self._create_order_with_downpayment()
         (invoice,) = order._create_invoices(final=True)
         credit_note = downpayment_invoice.reversal_move_ids
 
-        # Confirming the credit note compensates the still unpaid
-        # down payment invoice it reverses.
+        # Confirming the credit note assigns its credit to the final
+        # invoice, even though that invoice is still a draft.
         invoice.action_confirm_l10n_pt_advance_payment_credit_notes()
+        invoice.with_context(
+            l10n_pt_skip_advance_payment_credit_note_check=True
+        ).action_post()
 
-        self.assertTrue(
-            credit_note.line_ids.filtered(
-                lambda line: line.account_id.account_type == "asset_receivable"
-            ).reconciled
-        )
-        self.assertEqual(downpayment_invoice.payment_state, "reversed")
+        # The advance invoice remains open: it is still the customer's
+        # debt for the advance. The credit note covers the same amount
+        # on the final invoice, so the two open residuals add up to the
+        # order total rather than charging the advance twice.
+        self.assertEqual(downpayment_invoice.payment_state, "not_paid")
         self.assertEqual(credit_note.amount_residual, 0)
+        self.assertAlmostEqual(
+            invoice.amount_residual,
+            invoice.amount_total - credit_note.amount_total,
+            places=2,
+        )
+        self.assertAlmostEqual(
+            downpayment_invoice.amount_residual + invoice.amount_residual,
+            invoice.amount_total,
+            places=2,
+        )
+
+    def test_partially_paid_downpayment_credit_applies_to_final_invoice(self):
+        """A partial advance payment stays due; the full credit pays the invoice."""
+        order, downpayment_invoice = self._create_order_with_downpayment()
+        partial_amount = downpayment_invoice.amount_total / 2
+        (
+            self.env["account.payment.register"]
+            .with_context(
+                active_model="account.move", active_ids=downpayment_invoice.ids
+            )
+            .create({"amount": partial_amount})
+            ._create_payments()
+        )
+        self.assertEqual(downpayment_invoice.payment_state, "partial")
+        (invoice,) = order._create_invoices(final=True)
+        credit_note = downpayment_invoice.reversal_move_ids
+
+        # The payment made on the advance invoice is preserved. Only the
+        # automatic reversal reconciliation is moved to the final invoice.
+        invoice.action_confirm_l10n_pt_advance_payment_credit_notes()
+        invoice.with_context(
+            l10n_pt_skip_advance_payment_credit_note_check=True
+        ).action_post()
+
+        self.assertEqual(downpayment_invoice.payment_state, "partial")
+        self.assertAlmostEqual(
+            downpayment_invoice.amount_residual,
+            downpayment_invoice.amount_total - partial_amount,
+            places=2,
+        )
+        self.assertEqual(credit_note.amount_residual, 0)
+        self.assertAlmostEqual(
+            invoice.amount_residual,
+            invoice.amount_total - credit_note.amount_total,
+            places=2,
+        )
 
     def test_paid_downpayment_credit_applies_to_final_invoice(self):
         order, downpayment_invoice = self._create_order_with_downpayment()
