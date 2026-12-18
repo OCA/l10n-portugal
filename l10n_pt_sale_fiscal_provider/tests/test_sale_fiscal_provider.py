@@ -163,6 +163,45 @@ class TestSaleFiscalProvider(TransactionCase):
         self.assertTrue(order.l10n_pt_proforma_current)
         self.assertEqual(len(self._history(order)), 2)
 
+    def test_on_print_policy_issues_at_print_time(self):
+        """On Print mode: printing never blocks; the first print issues
+        the document best-effort and later prints reuse it."""
+        self.provider.quotation_policy = "on_print"
+        order = self._order()
+
+        self._print(order)
+
+        self.issue.assert_called_once()
+        document = self._history(order)
+        self.assertEqual(len(document), 1)
+        self.assertEqual(document.doc_type, "OR")
+
+        self._print(order)
+        self.issue.assert_called_once()
+
+    def test_on_print_failure_still_prints(self):
+        """On Print mode: a failed issuance never blocks the printout,
+        which falls back to the uncertified render."""
+        self.provider.quotation_policy = "on_print"
+        self.issue.side_effect = UserError("provider down")
+        order = self._order()
+
+        self._print(order)
+
+        self.assertFalse(self._history(order))
+
+    def test_on_print_send_also_issues(self):
+        """On Print mode: sending the quotation is not blocked and the
+        report render behind it issues the document."""
+        self.provider.quotation_policy = "on_print"
+        order = self._order()
+
+        self._print(order)
+
+        self.issue.assert_called_once()
+        error = order._l10n_pt_required_document_error("sale.action_report_saleorder")
+        self.assertFalse(error)
+
     def test_annulment_requires_reason_and_remote_success(self):
         """Only the selected document is annulled, and the same type may be reissued."""
         order = self._order()

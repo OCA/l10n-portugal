@@ -245,3 +245,19 @@ the asynchronously generated provider PDF on first print.
 - [x] The pro-forma flow follows the same rule through *Issue Proforma*.
 - [x] Issuance posts an internal note on the order chatter with the
   provider PDF attached.
+
+### SF-15: Print-time issuance under the On Print policy
+
+**Status:** accepted
+**Date:** 2026-12-18
+**Related:** `l10n_pt_account_fiscal_provider/readme/SPECS.md`
+("Issuance and PDF-fetch eagerness")
+
+- [x] The provider's `quotation_policy` governs the print/send rules of
+  SF-14. `manual` (default) keeps SF-14 unchanged: explicit issuance,
+  blocking print/send. `on_print` never blocks: printing or sending
+  issues best-effort, and a failed issuance degrades to the uncertified
+  render.
+- [x] Only a document whose payload hash still matches the order may
+  back a print; a stale document never serves as the certified copy,
+  whatever the policy.

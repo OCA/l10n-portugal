@@ -146,6 +146,16 @@ class SaleOrder(models.Model):
                 raise exceptions.UserError(error)
         return super().action_quotation_send()
 
+    def _l10n_pt_sale_issuable(self, provider, doc_type):
+        """Whether the provider can issue this document type for the order."""
+        self.ensure_one()
+        return bool(
+            provider.active
+            and provider.code in provider._provider_codes()
+            and doc_type in provider._get_sale_document_types(self)
+            and provider._is_available(self)
+        )
+
     def _l10n_pt_required_document_error(self, report_name):
         """Error message when printing or sending requires issuance first.
 
@@ -158,16 +168,12 @@ class SaleOrder(models.Model):
         provider = self.company_id.l10n_pt_sale_provider_id
         if not provider or self.company_id.account_fiscal_country_id.code != "PT":
             return False
+        if provider.quotation_policy != "manual":
+            return False
         doc_type = provider._get_sale_document_type(self, report_name)
         if not doc_type:
             return False
-        issuable = (
-            provider.active
-            and provider.code in provider._provider_codes()
-            and doc_type in provider._get_sale_document_types(self)
-            and provider._is_available(self)
-        )
-        if not issuable:
+        if not self._l10n_pt_sale_issuable(provider, doc_type):
             return False
         document = self._l10n_pt_active_sale_document(doc_type)
         if document and self._l10n_pt_sale_payload_matches(
@@ -267,7 +273,35 @@ class SaleOrder(models.Model):
         if error:
             raise exceptions.UserError(error)
         document = self._l10n_pt_active_sale_document(doc_type)
-        if not document:
+        if (
+            not (
+                document
+                and self._l10n_pt_sale_payload_matches(provider, doc_type, document)
+            )
+            and provider.quotation_policy == "on_print"
+            and self._l10n_pt_sale_issuable(provider, doc_type)
+        ):
+            # On Print mode: printing or sending issues best-effort and
+            # fetches the PDF in the same go. A failed issuance never
+            # blocks the printout, which falls back to the uncertified
+            # render.
+            try:
+                with self.env.cr.savepoint():
+                    self._l10n_pt_issue_sale_document(doc_type)
+            except Exception as error:  # noqa: BLE001 - best-effort issuance
+                _logger.info(
+                    "Print-time issuance failed for %s: %s",
+                    self.display_name,
+                    error,
+                )
+            document = self._l10n_pt_active_sale_document(doc_type)
+        # Only a document whose payload still matches the order may back
+        # the print; a stale document certifies content the order no
+        # longer has, so the print degrades to the uncertified render.
+        if not (
+            document
+            and self._l10n_pt_sale_payload_matches(provider, doc_type, document)
+        ):
             return False
         self._l10n_pt_ensure_sale_document_pdf(document, provider)
         return document
