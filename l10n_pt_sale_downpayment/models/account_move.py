@@ -204,21 +204,23 @@ class AccountMove(models.Model):
             line.sequence = sequence
 
     def _reconcile_advance_payment(self):
-        """Apply the credit note left over to the invoice consuming the advance.
+        """Apply the advance credit note to the invoice consuming the advance.
 
-        Posting already reconciled the credit note with the advance
-        invoice it reverses: core ``_post`` reconciles reversal moves
-        with their reversed entries. Only the credit left over — the
-        advance was fully or partially paid — is ours to assign, and it
-        belongs to the invoice consuming the advance. Odoo 20 reconciles
-        draft journal items, so the credit applies even while that
-        invoice is a draft. Reconciled lines are skipped, so running it
-        again is a no-op.
+        Core ``_post`` first reconciles reversal moves with their reversed
+        entries. That is not the advance payment flow: the advance invoice
+        remains the customer's debt for the advance, paid or not, while its
+        credit note is the advance deduction applied to the final invoice.
+        Undo only that reversal reconciliation; payments already made on
+        the advance invoice are preserved. Then apply the credit to the
+        invoice consuming the advance. Odoo 20 reconciles draft journal
+        items, so the credit applies even while that invoice is a draft.
+        Reconciled lines are skipped, so running it again is a no-op.
         """
         self.ensure_one()
         invoice = self.l10n_pt_advance_payment_invoice_id
         if not invoice or invoice.state == "cancel":
             return
+        self._l10n_pt_unreconcile_reversed_entry()
         lines = (self.line_ids | invoice.line_ids).filtered(
             lambda line: (
                 line.account_id.account_type == "asset_receivable"
@@ -229,6 +231,25 @@ class AccountMove(models.Model):
             lambda line: (line.account_id, line.currency_id)
         ).values():
             group_lines.reconcile()
+
+    def _l10n_pt_unreconcile_reversed_entry(self):
+        """Detach only the automatic reconciliation with the reversed invoice."""
+        self.ensure_one()
+        reversed_move = self.reversed_entry_id
+        if not reversed_move:
+            return
+        receivable_lines = self.line_ids.filtered(
+            lambda line: line.account_id.account_type == "asset_receivable"
+        )
+        partials = (
+            receivable_lines.matched_debit_ids | receivable_lines.matched_credit_ids
+        )
+        partials.filtered(
+            lambda partial: (
+                partial.debit_move_id.move_id == reversed_move
+                or partial.credit_move_id.move_id == reversed_move
+            )
+        ).unlink()
 
     def _get_l10n_pt_advance_payment_credit_notes(self):
         return self.l10n_pt_advance_payment_credit_note_ids.filtered(
